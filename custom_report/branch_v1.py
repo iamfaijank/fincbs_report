@@ -855,9 +855,12 @@ def get_book_position_details(sol_id: str = None, selected_date: str = None):
     sol_id_str = str(sol_id).strip()
     cache_key = f"book_pos_details_{sol_id_str}_{selected_date or 'latest'}"
     cached = frappe.cache().get_value(cache_key)
-    if cached is not None and "sa_scheme_breakdown" in cached:
+    if cached is not None and "sa_scheme_breakdown" in cached and "ca_scheme_breakdown" in cached:
         sa_bd = cached.get("sa_scheme_breakdown") or []
-        if not sa_bd or all("product_name" in row for row in sa_bd):
+        ca_bd = cached.get("ca_scheme_breakdown") or []
+        sa_ok = (not sa_bd) or all("product_name" in row for row in sa_bd)
+        ca_ok = (not ca_bd) or all("product_name" in row for row in ca_bd)
+        if sa_ok and ca_ok:
             return cached
 
     # Pre-fetch existing demand/collection from Branch Profile Data for instant fallback
@@ -881,7 +884,7 @@ def get_book_position_details(sol_id: str = None, selected_date: str = None):
         "total_book": 0.0,
         
         "sa_accounts_opened": 0, "sa_accounts_total": 0, "sa_scheme_breakdown": [],
-        "ca_accounts_opened": 0, "ca_accounts_total": 0,
+        "ca_accounts_opened": 0, "ca_accounts_total": 0, "ca_scheme_breakdown": [],
         "tasc_accounts_opened": 0, "tasc_accounts_total": 0,
         "fd_accounts_opened": 0, "fd_accounts_total": 0,
         "rd_accounts_opened": 0, "rd_accounts_total": 0,
@@ -935,6 +938,7 @@ def get_book_position_details(sol_id: str = None, selected_date: str = None):
 
     total_balance = 0.0
     sa_scheme_map = {}
+    ca_scheme_map = {}
     for row in data:
         balance = flt(row.closing_balance)
         opened = frappe.utils.cint(row.account_opened)
@@ -956,6 +960,11 @@ def get_book_position_details(sol_id: str = None, selected_date: str = None):
             result["ca_book"] += balance
             result["ca_accounts_opened"] += opened
             result["ca_accounts_total"] += total
+            scheme_code = (row.get("scheme_code") or "").strip() or "Unspecified"
+            if scheme_code not in ca_scheme_map:
+                ca_scheme_map[scheme_code] = {"scheme_code": scheme_code, "accounts_opened": 0, "accounts_total": 0}
+            ca_scheme_map[scheme_code]["accounts_opened"] += opened
+            ca_scheme_map[scheme_code]["accounts_total"] += total
         elif g_subname == "TASC" or (g_name == "CASA" and g_subname == "TASC"):
             result["tasc_book"] += balance
             result["tasc_accounts_opened"] += opened
@@ -1002,7 +1011,10 @@ def get_book_position_details(sol_id: str = None, selected_date: str = None):
         result["rd_accounts_total"] + result["dds_accounts_total"] + result["smbg_accounts_total"] + result["dam_accounts_total"] + result["share_accounts_total"]
     )
     sa_scheme_breakdown = sorted(sa_scheme_map.values(), key=lambda x: x.get("scheme_code") or "")
-    scheme_codes = [row.get("scheme_code") for row in sa_scheme_breakdown if row.get("scheme_code")]
+    ca_scheme_breakdown = sorted(ca_scheme_map.values(), key=lambda x: x.get("scheme_code") or "")
+    scheme_codes = list({
+        row.get("scheme_code") for row in (sa_scheme_breakdown + ca_scheme_breakdown) if row.get("scheme_code")
+    })
     product_name_map = {}
     if scheme_codes:
         try:
@@ -1015,10 +1027,11 @@ def get_book_position_details(sol_id: str = None, selected_date: str = None):
             product_name_map = {p.name: (p.product_name or p.name) for p in products}
         except Exception:
             product_name_map = {}
-    for row in sa_scheme_breakdown:
+    for row in sa_scheme_breakdown + ca_scheme_breakdown:
         code = row.get("scheme_code") or ""
         row["product_name"] = product_name_map.get(code, code)
     result["sa_scheme_breakdown"] = sa_scheme_breakdown
+    result["ca_scheme_breakdown"] = ca_scheme_breakdown
     
     # Fetch DDS Demand, Collection from 'DD Tracker Report' for this sol_id
     dd_latest_date = frappe.db.get_value(
