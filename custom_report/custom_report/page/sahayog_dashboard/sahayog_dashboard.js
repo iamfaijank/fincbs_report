@@ -5592,7 +5592,7 @@ class DrishtiDashboard {
 											<td style="padding: 6px 14px; color: #94a3b8; white-space: nowrap; font-size: 14px; padding-left: 78px; font-weight: 500;">└─</td>
 											<td style="padding: 6px 14px; color: #64748b; white-space: nowrap; font-size: 14px; font-weight: 500;">${auth.auth_id}</td>
 											<td style="padding: 6px 14px; color: #64748b; white-space: nowrap; font-size: 14px; font-weight: 500;">${auth.auth_name}</td>
-											<td style="padding: 6px 14px; color: #64748b; white-space: nowrap; font-size: 14px; font-weight: 500;">${auth.designation || ""}</td>
+											<td style="padding: 6px 14px; color: #64748b; white-space: nowrap; font-size: 14px; font-weight: 500;" title="${frappe.utils.escape_html(auth.designation || "")}">${(() => { const d = String(auth.designation || "").trim(); const u = d.toUpperCase(); if (u === "BUSINESS DEVELOPMENT EXECUTIVE" || u === "BDE") return "BDE"; if (u === "BLOCK DEVELOPMENT OFFICER" || u === "BDO") return "BDO"; return frappe.utils.escape_html(d); })()}</td>
 											<td style="padding: 6px 14px; text-align: center; white-space: nowrap; font-size: 13px;">${auth.status ? `<span style="padding: 2px 8px; border-radius: 9999px; font-size: 11px; font-weight: 600; ${auth.status === 'Active' ? 'background: #dcfce7; color: #166534;' : 'background: #fee2e2; color: #991b1b;'}">${auth.status}</span>` : '-'}</td>
 											<td style="padding: 6px 14px; color: #64748b; text-align: right; white-space: nowrap; font-size: 14px; font-weight: 500;">${fmtAmt(auth.monthly_demand_amount)}</td>
 											<td style="padding: 6px 14px; color: #10b981; text-align: right; white-space: nowrap; font-size: 14px; font-weight: 500;">${fmtAmt(auth.monthly_collection)}</td>
