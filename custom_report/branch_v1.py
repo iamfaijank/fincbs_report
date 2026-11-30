@@ -855,7 +855,7 @@ def get_book_position_details(sol_id: str = None, selected_date: str = None):
     sol_id_str = str(sol_id).strip()
     cache_key = f"book_pos_details_{sol_id_str}_{selected_date or 'latest'}"
     cached = frappe.cache().get_value(cache_key)
-    if cached is not None:
+    if cached is not None and "sa_scheme_breakdown" in cached:
         return cached
 
     # Pre-fetch existing demand/collection from Branch Profile Data for instant fallback
@@ -878,7 +878,7 @@ def get_book_position_details(sol_id: str = None, selected_date: str = None):
         "rd_book": 0.0, "dds_book": 0.0, "smbg_book": 0.0, "dam_book": 0.0, "share_book": 0.0,
         "total_book": 0.0,
         
-        "sa_accounts_opened": 0, "sa_accounts_total": 0,
+        "sa_accounts_opened": 0, "sa_accounts_total": 0, "sa_scheme_breakdown": [],
         "ca_accounts_opened": 0, "ca_accounts_total": 0,
         "tasc_accounts_opened": 0, "tasc_accounts_total": 0,
         "fd_accounts_opened": 0, "fd_accounts_total": 0,
@@ -927,11 +927,12 @@ def get_book_position_details(sol_id: str = None, selected_date: str = None):
     data = frappe.db.get_list(
         "Book Position and Account Details",
         filters={"sol_id": sol_id_str, "date": latest_date},
-        fields=["group_name", "group_subname", "closing_balance", "account_opened", "closing_no_of_accounts"],
+        fields=["group_name", "group_subname", "scheme_code", "closing_balance", "account_opened", "closing_no_of_accounts"],
         ignore_permissions=True,
     )
 
     total_balance = 0.0
+    sa_scheme_map = {}
     for row in data:
         balance = flt(row.closing_balance)
         opened = frappe.utils.cint(row.account_opened)
@@ -944,6 +945,11 @@ def get_book_position_details(sol_id: str = None, selected_date: str = None):
             result["sa_book"] += balance
             result["sa_accounts_opened"] += opened
             result["sa_accounts_total"] += total
+            scheme_code = (row.get("scheme_code") or "").strip() or "Unspecified"
+            if scheme_code not in sa_scheme_map:
+                sa_scheme_map[scheme_code] = {"scheme_code": scheme_code, "accounts_opened": 0, "accounts_total": 0}
+            sa_scheme_map[scheme_code]["accounts_opened"] += opened
+            sa_scheme_map[scheme_code]["accounts_total"] += total
         elif g_name == "CASA" and g_subname == "CA":
             result["ca_book"] += balance
             result["ca_accounts_opened"] += opened
@@ -993,6 +999,7 @@ def get_book_position_details(sol_id: str = None, selected_date: str = None):
         result["sa_accounts_total"] + result["ca_accounts_total"] + result["tasc_accounts_total"] + result["fd_accounts_total"] +
         result["rd_accounts_total"] + result["dds_accounts_total"] + result["smbg_accounts_total"] + result["dam_accounts_total"] + result["share_accounts_total"]
     )
+    result["sa_scheme_breakdown"] = sorted(sa_scheme_map.values(), key=lambda x: x.get("scheme_code") or "")
     
     # Fetch DDS Demand, Collection from 'DD Tracker Report' for this sol_id
     dd_latest_date = frappe.db.get_value(
