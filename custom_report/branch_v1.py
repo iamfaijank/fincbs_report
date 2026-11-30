@@ -856,7 +856,9 @@ def get_book_position_details(sol_id: str = None, selected_date: str = None):
     cache_key = f"book_pos_details_{sol_id_str}_{selected_date or 'latest'}"
     cached = frappe.cache().get_value(cache_key)
     if cached is not None and "sa_scheme_breakdown" in cached:
-        return cached
+        sa_bd = cached.get("sa_scheme_breakdown") or []
+        if not sa_bd or all("product_name" in row for row in sa_bd):
+            return cached
 
     # Pre-fetch existing demand/collection from Branch Profile Data for instant fallback
     bpd = frappe.db.get_value("Branch Profile Data", {"sol_id": sol_id_str}, [
