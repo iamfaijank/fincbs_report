@@ -5730,6 +5730,7 @@ class DrishtiDashboard {
 				searchTerm: "",
 				allExpanded: false,
 				selectedMisZones: [],
+				staffFilter: "all",
 				render: function (container, dashboardInstance, seq) {
 					const self = this;
 					container.html(`
@@ -5747,6 +5748,14 @@ class DrishtiDashboard {
 								<div class="btn-group mis-format-toggle" role="group">
 									<button type="button" class="btn btn-sm mis-format-btn ${dashboardInstance.state.formatMode === 'number' ? 'active' : ''}" data-format="number" style="background: ${dashboardInstance.state.formatMode === 'number' ? '#417d81' : '#e2e8f0'}; color: ${dashboardInstance.state.formatMode === 'number' ? 'white' : '#475569'}; border: none; padding: 4px 10px; font-size: 12px; font-weight: 600; border-radius: 4px 0 0 4px; cursor: pointer;">Numbers</button>
 									<button type="button" class="btn btn-sm mis-format-btn ${dashboardInstance.state.formatMode === 'words' ? 'active' : ''}" data-format="words" style="background: ${dashboardInstance.state.formatMode === 'words' ? '#417d81' : '#e2e8f0'}; color: ${dashboardInstance.state.formatMode === 'words' ? 'white' : '#475569'}; border: none; padding: 4px 10px; font-size: 12px; font-weight: 600; border-radius: 0 4px 4px 0; cursor: pointer;">Words</button>
+								</div>
+							</div>
+							<div style="display: flex; align-items: center; gap: 6px;">
+								<span style="font-weight: bold; color: #0d1b2a; font-size: 13px; white-space: nowrap;">Show:</span>
+								<div class="btn-group mis-staff-filter-toggle" role="group">
+									<button type="button" class="btn btn-sm mis-staff-filter-btn ${self.staffFilter === 'all' ? 'active' : ''}" data-staff-filter="all" style="background: ${self.staffFilter === 'all' ? '#417d81' : '#e2e8f0'}; color: ${self.staffFilter === 'all' ? 'white' : '#475569'}; border: none; padding: 4px 10px; font-size: 12px; font-weight: 600; border-radius: 4px 0 0 4px; cursor: pointer;">All</button>
+									<button type="button" class="btn btn-sm mis-staff-filter-btn ${self.staffFilter === 'bdo' ? 'active' : ''}" data-staff-filter="bdo" style="background: ${self.staffFilter === 'bdo' ? '#417d81' : '#e2e8f0'}; color: ${self.staffFilter === 'bdo' ? 'white' : '#475569'}; border: none; padding: 4px 10px; font-size: 12px; font-weight: 600; cursor: pointer;">BDO</button>
+									<button type="button" class="btn btn-sm mis-staff-filter-btn ${self.staffFilter === 'bde' ? 'active' : ''}" data-staff-filter="bde" style="background: ${self.staffFilter === 'bde' ? '#417d81' : '#e2e8f0'}; color: ${self.staffFilter === 'bde' ? 'white' : '#475569'}; border: none; padding: 4px 10px; font-size: 12px; font-weight: 600; border-radius: 0 4px 4px 0; cursor: pointer;">BDE</button>
 								</div>
 							</div>
 							<div style="font-size: 13px; font-weight: 700; color: #417d81; background: rgba(65,125,129,0.08); padding: 6px 12px; border-radius: 6px;" id="mis-records-count"></div>
@@ -5817,6 +5826,21 @@ class DrishtiDashboard {
 						});
 						if (self.tableData && self.tableData.length > 0) {
 							self.switchFormat(format, container, dashboardInstance);
+						}
+					});
+					container.off("click", ".mis-staff-filter-btn").on("click", ".mis-staff-filter-btn", function () {
+						const filter = $(this).data("staff-filter") || "all";
+						self.staffFilter = filter;
+						container.find(".mis-staff-filter-btn").each(function () {
+							const btn = $(this);
+							const isActive = btn.data("staff-filter") === filter;
+							btn.css("background", isActive ? "#417d81" : "#e2e8f0");
+							btn.css("color", isActive ? "white" : "#475569");
+						});
+						if (self.tableData) {
+							self.renderMisTable(container.find("#mis-table-container"), dashboardInstance);
+							self.renderKPI(container.find("#mis-kpi-container"), dashboardInstance);
+							container.find("#mis-records-count").text(`${_getFilteredMISData(self).length} records`);
 						}
 					});
 					let searchTimeout;
@@ -5999,6 +6023,15 @@ class DrishtiDashboard {
 						if (selDist) {
 							data = data.filter(row => String(row.district || "").trim().toLowerCase().includes(selDist));
 						}
+					}
+					if (self.staffFilter && self.staffFilter !== "all") {
+						const staffFilter = String(self.staffFilter).toLowerCase();
+						data = data.filter(row => {
+							const d = String(row.designation || "").trim().toUpperCase();
+							if (staffFilter === "bde") return d === "BUSINESS DEVELOPMENT EXECUTIVE" || d === "BDE";
+							if (staffFilter === "bdo") return d === "BLOCK DEVELOPMENT OFFICER" || d === "BDO";
+							return true;
+						});
 					}
 					const zoneMap = {};
 					data.forEach(row => {
@@ -6216,7 +6249,7 @@ class DrishtiDashboard {
 											<td style="padding: 6px 14px; color: #64748b; white-space: nowrap; font-size: 14px; font-weight: 500;">${auth.rm_name || "-"}</td>
 											<td style="padding: 6px 14px; color: #64748b; white-space: nowrap; font-size: 14px; font-weight: 500;">${auth.auth_id || "-"}</td>
 											<td style="padding: 6px 14px; color: #64748b; white-space: nowrap; font-size: 14px; font-weight: 500;">${auth.auth_name || "-"}</td>
-											<td style="padding: 6px 14px; color: #64748b; white-space: nowrap; font-size: 14px; font-weight: 500;">${auth.designation || "-"}</td>
+											<td style="padding: 6px 14px; color: #64748b; white-space: nowrap; font-size: 14px; font-weight: 500;" title="${frappe.utils.escape_html(auth.designation || "")}">${(() => { const d = String(auth.designation || "").trim(); const u = d.toUpperCase(); if (u === "BUSINESS DEVELOPMENT EXECUTIVE" || u === "BDE") return "BDE"; if (u === "BLOCK DEVELOPMENT OFFICER" || u === "BDO") return "BDO"; return frappe.utils.escape_html(d || "-"); })()}</td>
 											<td style="padding: 6px 14px; text-align: center; white-space: nowrap; font-size: 13px;">${auth.status ? `<span style="padding: 2px 8px; border-radius: 9999px; font-size: 11px; font-weight: 600; ${auth.status === 'Active' ? 'background: #dcfce7; color: #166534;' : 'background: #fee2e2; color: #991b1b;'}">${auth.status}</span>` : '-'}</td>
 											<td style="padding: 6px 14px; color: #64748b; text-align: right; white-space: nowrap; font-size: 14px; font-weight: 500;">${fmtAmt(auth.monthly_demand_amount)}</td>
 											<td style="padding: 6px 14px; color: #10b981; text-align: right; white-space: nowrap; font-size: 14px; font-weight: 500;">${fmtAmt(auth.monthly_collection)}</td>
