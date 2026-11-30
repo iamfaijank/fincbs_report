@@ -5206,7 +5206,6 @@ class DrishtiDashboard {
 						if (self.tableData) {
 							self.renderMisTable(container.find("#mis-table-container"), dashboardInstance);
 							self.renderKPI(container.find("#mis-kpi-container"), dashboardInstance);
-							container.find("#mis-records-count").text(`${_getFilteredMISData(self).length} records`);
 						}
 					});
 					let searchTimeout;
@@ -5496,7 +5495,8 @@ class DrishtiDashboard {
 					const totalAllDemand = (self.tableData || []).reduce((s, r) => s + (parseFloat(r.monthly_demand_amount) || 0), 0);
 					const $badge = tableContainer.parent().find("#mis-records-count");
 					$badge.text(fmtAmt(totalFilteredDemand) + " / " + fmtAmt(totalAllDemand) + " demand" + (self.searchTerm ? " (filtered)" : ""));
-					if (totalFilteredDemand === totalAllDemand && !self.searchTerm) $badge.hide(); else $badge.show();
+					if (self.staffFilter && self.staffFilter !== "all") { $badge.hide(); }
+					else if (totalFilteredDemand === totalAllDemand && !self.searchTerm) $badge.hide(); else $badge.show();
 
 					if (!zoneData || zoneData.length === 0) {
 						tableContainer.html('<div style="padding: 30px; text-align: center; color: #64748b; font-weight: 600; font-family: \'Inter\', sans-serif;">No data to display.</div>');
@@ -5840,7 +5840,6 @@ class DrishtiDashboard {
 						if (self.tableData) {
 							self.renderMisTable(container.find("#mis-table-container"), dashboardInstance);
 							self.renderKPI(container.find("#mis-kpi-container"), dashboardInstance);
-							container.find("#mis-records-count").text(`${_getFilteredMISData(self).length} records`);
 						}
 					});
 					let searchTimeout;
@@ -6132,7 +6131,8 @@ class DrishtiDashboard {
 					const totalAllDemand = (self.tableData || []).reduce((s, r) => s + (parseFloat(r.monthly_demand_amount) || 0), 0);
 					const $badge = tableContainer.parent().find("#mis-records-count");
 					$badge.text(fmtAmt(totalFilteredDemand) + " / " + fmtAmt(totalAllDemand) + " demand" + (self.searchTerm ? " (filtered)" : ""));
-					if (totalFilteredDemand === totalAllDemand && !self.searchTerm) $badge.hide(); else $badge.show();
+					if (self.staffFilter && self.staffFilter !== "all") { $badge.hide(); }
+					else if (totalFilteredDemand === totalAllDemand && !self.searchTerm) $badge.hide(); else $badge.show();
 
 					if (!zoneData || zoneData.length === 0) {
 						tableContainer.html('<div style="padding: 30px; text-align: center; color: #64748b; font-weight: 600; font-family: \'Inter\', sans-serif;">No data to display.</div>');
