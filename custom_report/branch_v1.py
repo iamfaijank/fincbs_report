@@ -953,18 +953,20 @@ def get_book_position_details(sol_id: str = None, selected_date: str = None):
             result["sa_accounts_total"] += total
             scheme_code = (row.get("scheme_code") or "").strip() or "Unspecified"
             if scheme_code not in sa_scheme_map:
-                sa_scheme_map[scheme_code] = {"scheme_code": scheme_code, "accounts_opened": 0, "accounts_total": 0}
+                sa_scheme_map[scheme_code] = {"scheme_code": scheme_code, "accounts_opened": 0, "accounts_total": 0, "book_amount": 0.0}
             sa_scheme_map[scheme_code]["accounts_opened"] += opened
             sa_scheme_map[scheme_code]["accounts_total"] += total
+            sa_scheme_map[scheme_code]["book_amount"] += balance
         elif g_name == "CASA" and g_subname == "CA":
             result["ca_book"] += balance
             result["ca_accounts_opened"] += opened
             result["ca_accounts_total"] += total
             scheme_code = (row.get("scheme_code") or "").strip() or "Unspecified"
             if scheme_code not in ca_scheme_map:
-                ca_scheme_map[scheme_code] = {"scheme_code": scheme_code, "accounts_opened": 0, "accounts_total": 0}
+                ca_scheme_map[scheme_code] = {"scheme_code": scheme_code, "accounts_opened": 0, "accounts_total": 0, "book_amount": 0.0}
             ca_scheme_map[scheme_code]["accounts_opened"] += opened
             ca_scheme_map[scheme_code]["accounts_total"] += total
+            ca_scheme_map[scheme_code]["book_amount"] += balance
         elif g_subname == "TASC" or (g_name == "CASA" and g_subname == "TASC"):
             result["tasc_book"] += balance
             result["tasc_accounts_opened"] += opened
