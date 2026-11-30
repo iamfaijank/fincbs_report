@@ -1029,7 +1029,12 @@ function _getFilteredMISData(self) {
 	}
 	if (self.staffFilter && self.staffFilter !== "all") {
 		const staffFilter = String(self.staffFilter).toLowerCase();
-		data = data.filter(row => String(row.designation || "").toLowerCase().includes(staffFilter));
+		data = data.filter(row => {
+			const d = String(row.designation || "").trim().toUpperCase();
+			if (staffFilter === "bde") return d === "BUSINESS DEVELOPMENT EXECUTIVE" || d === "BDE";
+			if (staffFilter === "bdo") return d === "BLOCK DEVELOPMENT OFFICER" || d === "BDO";
+			return true;
+		});
 	}
 	return data;
 }
@@ -5385,7 +5390,12 @@ class DrishtiDashboard {
 					}
 					if (self.staffFilter && self.staffFilter !== "all") {
 						const staffFilter = String(self.staffFilter).toLowerCase();
-						data = data.filter(row => String(row.designation || "").toLowerCase().includes(staffFilter));
+						data = data.filter(row => {
+							const d = String(row.designation || "").trim().toUpperCase();
+							if (staffFilter === "bde") return d === "BUSINESS DEVELOPMENT EXECUTIVE" || d === "BDE";
+							if (staffFilter === "bdo") return d === "BLOCK DEVELOPMENT OFFICER" || d === "BDO";
+							return true;
+						});
 					}
 					const zoneMap = {};
 					data.forEach(row => {
