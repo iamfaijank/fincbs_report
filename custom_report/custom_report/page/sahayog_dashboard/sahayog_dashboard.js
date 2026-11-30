@@ -40,11 +40,7 @@ const loadDrishtiHolidays = (year) => {
 
 const isDrishtiNonWorkingDay = (year, monthIndex, day) => {
 	const date = new Date(year, monthIndex, day);
-	const dow = date.getDay();
-	if (dow === 0) return true; // Sunday
-	if (dow === 6 && (Math.ceil(day / 7) === 2 || Math.ceil(day / 7) === 4)) {
-		return true; // 2nd / 4th Saturday (bank holiday)
-	}
+	if (date.getDay() === 0) return true; // Sunday
 	const holidays = DRISHTI_HOLIDAYS[year];
 	if (holidays && holidays.length) {
 		const key =
@@ -18558,10 +18554,16 @@ class DrishtiDashboard {
 		const totals = this._drrTotals || { ach: 0, target: 0 };
 		const totalAch = totals.ach;
 		const totalTarget = totals.target;
-		const drrDate = this.state.selectedDate ? new Date(this.state.selectedDate) : new Date();
+		let drrDate = new Date();
+		if (this.state.selectedDate) {
+			const parts = String(this.state.selectedDate).trim().split("-").map(Number);
+			if (parts.length === 3 && parts[0] && parts[1] && parts[2]) {
+				drrDate = new Date(parts[0], parts[1] - 1, parts[2]);
+			}
+		}
 		const drrYear = drrDate.getFullYear();
 		const drrMonth = drrDate.getMonth();
-		const daysElapsed = drrDate.getDate(); // calendar days elapsed in month (till selected date)
+		const daysElapsed = drrDate.getDate();
 
 		// Holidays not loaded yet - render provisional value, re-render when they arrive
 		if (DRISHTI_HOLIDAYS[drrYear] === undefined) {
@@ -18570,15 +18572,15 @@ class DrishtiDashboard {
 			});
 		}
 
-		// Actual DRR = Monthly Achievement Till Date / Number of Days Elapsed in a month (calendar days)
-		const actualDrr = daysElapsed > 0 ? totalAch / daysElapsed : null;
+		// Actual DRR = Monthly Achievement Till Date / Working Days Elapsed (excl. Sundays & holidays)
+		const elapsedWorkingDays = getElapsedWorkingDays(drrYear, drrMonth, daysElapsed);
+		const actualDrr = elapsedWorkingDays > 0 ? totalAch / elapsedWorkingDays : null;
 		this.page.main
 			.find("#summary-actual-drr")
 			.text(actualDrr != null ? "₹" + this.formatCurrency(actualDrr) : "-");
 
-		// Required DRR = (Monthly Target - Achievement Till Date) / Remaining Working Days
-		// Remaining working days from selected date to month-end (excl. Sundays, 2nd/4th Saturdays, holidays)
-		const remainingWorkingDays = getRemainingWorkingDaysExcludingSundays(drrYear, drrMonth, daysElapsed);
+		// Required DRR = (Monthly Target - Achievement Till Date) / Remaining Working Days (after selected date, excl. Sundays & holidays)
+		const remainingWorkingDays = getRemainingWorkingDaysExcludingSundays(drrYear, drrMonth, daysElapsed + 1);
 		const requiredGap = Math.max(0, totalTarget - totalAch);
 		const requiredDrr = remainingWorkingDays > 0 ? requiredGap / remainingWorkingDays : null;
 		this.page.main
