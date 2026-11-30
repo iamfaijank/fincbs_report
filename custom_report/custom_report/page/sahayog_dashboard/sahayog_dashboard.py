@@ -6302,11 +6302,12 @@ def get_agent_wise_demand_collection_data(selected_date=None):
 
         emp_map = {}
         if emp_ids:
-            employees = frappe.get_all("Employee", filters={"name": ["in", list(emp_ids)]}, fields=["name", "employee_name", "designation", "status"])
+            employees = frappe.get_all("Employee", filters={"name": ["in", list(emp_ids)]}, fields=["name", "employee_name", "designation", "role", "status"])
             for emp in employees:
                 emp_map[emp.name] = {
                     "name": emp.employee_name or "",
                     "designation": emp.designation or "",
+                    "role": emp.role or "",
                     "status": emp.status or ""
                 }
 
@@ -6323,6 +6324,7 @@ def get_agent_wise_demand_collection_data(selected_date=None):
                 rm_name = str(r.agent_name or "").strip() or "Unknown"
                 canonical_name = ""
                 canonical_desig = ""
+                canonical_role = ""
                 canonical_status = ""
                 if auth_id and auth_id != "Unknown":
                     digits = re.findall(r'\d+', auth_id)
@@ -6332,6 +6334,7 @@ def get_agent_wise_demand_collection_data(selected_date=None):
                             emp_info = emp_map.get(emp_id, {})
                             canonical_name = emp_info.get("name", "")
                             canonical_desig = emp_info.get("designation", "")
+                            canonical_role = emp_info.get("role", "")
                             canonical_status = emp_info.get("status", "")
                         except ValueError:
                             pass
@@ -6349,6 +6352,7 @@ def get_agent_wise_demand_collection_data(selected_date=None):
                     "auth_id": auth_id,
                     "auth_name": final_auth_name,
                     "designation": canonical_desig,
+                    "role": canonical_role,
                     "status": canonical_status,
                     "monthly_demand_amount": 0.0,
                     "monthly_collection": 0.0,
@@ -6426,11 +6430,12 @@ def get_staff_wise_demand_collection_data(selected_date=None):
 
         emp_map = {}
         if emp_ids:
-            employees = frappe.get_all("Employee", filters={"name": ["in", list(emp_ids)]}, fields=["name", "employee_name", "designation", "status"])
+            employees = frappe.get_all("Employee", filters={"name": ["in", list(emp_ids)]}, fields=["name", "employee_name", "designation", "role", "status"])
             for emp in employees:
                 emp_map[emp.name] = {
                     "name": emp.employee_name or "",
                     "designation": emp.designation or "",
+                    "role": emp.role or "",
                     "status": emp.status or ""
                 }
 
@@ -6445,6 +6450,7 @@ def get_staff_wise_demand_collection_data(selected_date=None):
             if key not in summary:
                 canonical_name = ""
                 canonical_desig = ""
+                canonical_role = ""
                 canonical_status = ""
                 if auth_id and auth_id != "Unknown":
                     digits = re.findall(r'\d+', auth_id)
@@ -6454,6 +6460,7 @@ def get_staff_wise_demand_collection_data(selected_date=None):
                             emp_info = emp_map.get(emp_id, {})
                             canonical_name = emp_info.get("name", "")
                             canonical_desig = emp_info.get("designation", "")
+                            canonical_role = emp_info.get("role", "")
                             canonical_status = emp_info.get("status", "")
                         except ValueError:
                             pass
@@ -6469,6 +6476,7 @@ def get_staff_wise_demand_collection_data(selected_date=None):
                     "auth_id": auth_id,
                     "auth_name": final_auth_name,
                     "designation": canonical_desig,
+                    "role": canonical_role,
                     "status": canonical_status,
                     "monthly_demand_amount": 0.0,
                     "monthly_collection": 0.0
