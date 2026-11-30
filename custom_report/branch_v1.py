@@ -858,8 +858,8 @@ def get_book_position_details(sol_id: str = None, selected_date: str = None):
     if cached is not None and "sa_scheme_breakdown" in cached and "ca_scheme_breakdown" in cached:
         sa_bd = cached.get("sa_scheme_breakdown") or []
         ca_bd = cached.get("ca_scheme_breakdown") or []
-        sa_ok = (not sa_bd) or all("product_name" in row for row in sa_bd)
-        ca_ok = (not ca_bd) or all("product_name" in row for row in ca_bd)
+        sa_ok = (not sa_bd) or all(("product_name" in row and "book_amount" in row) for row in sa_bd)
+        ca_ok = (not ca_bd) or all(("product_name" in row and "book_amount" in row) for row in ca_bd)
         if sa_ok and ca_ok:
             return cached
 
