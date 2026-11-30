@@ -1990,10 +1990,10 @@
 								</td>
 								<td class="bar-col"></td>
 							</tr>
-							<tr class="sub-item">
+							<tr class="sub-item" id="sa-book-row" style="cursor: pointer;" onclick="BranchManagerProfile.toggleSaBookSchemeBreakdown()">
 								<td class="label-col">
 									<span class="acc-dot sa"></span>
-									<span>Savings Account (SAVSIL)</span>
+									<span>Savings Account (SA)</span>
 								</td>
 								<td class="amount-col">
 									<span id="sa-book">--</span>
@@ -2007,7 +2007,7 @@
 									</div>
 								</td>
 							</tr>
-							<tr class="sub-item">
+							<tr class="sub-item" id="ca-book-row" style="cursor: pointer;" onclick="BranchManagerProfile.toggleCaBookSchemeBreakdown()">
 								<td class="label-col">
 									<span class="acc-dot ca"></span>
 									<span>Current Account (CA)</span>
@@ -2180,10 +2180,10 @@
 								</td>
 								<td class="bar-col"></td>
 							</tr>
-							<tr class="sub-item">
+							<tr class="sub-item" id="sa-account-row" style="cursor: pointer;" onclick="BranchManagerProfile.toggleSaSchemeBreakdown()">
 								<td class="label-col">
 									<span class="acc-dot sa"></span>
-									<span>Savings Account (SAVSIL)</span>
+									<span>Savings Account (SA)</span>
 								</td>
 								<td class="amount-col">
 									<span id="sa-accounts-opened">--</span>
@@ -2200,7 +2200,7 @@
 									</div>
 								</td>
 							</tr>
-							<tr class="sub-item">
+							<tr class="sub-item" id="ca-account-row" style="cursor: pointer;" onclick="BranchManagerProfile.toggleCaSchemeBreakdown()">
 								<td class="label-col">
 									<span class="acc-dot ca"></span>
 									<span>Current Account (CA)</span>
@@ -4054,7 +4054,11 @@
 					attritionPeriod: '3',
 					attritionData: null,
 					checklistStatusMap: {},
-					bmStatusCache: {}
+					bmStatusCache: {},
+					saSchemeExpanded: false,
+					caSchemeExpanded: false,
+					saBookSchemeExpanded: false,
+					caBookSchemeExpanded: false
 				},
 
 				fetchChecklistStatus(solId, empId) {
@@ -4125,6 +4129,200 @@
 							if (icon) icon.textContent = "▶";
 						}
 					}
+				},
+
+				toggleSaSchemeBreakdown() {
+					this.state.saSchemeExpanded = !this.state.saSchemeExpanded;
+					this.applySaSchemeBreakdownVisibility();
+				},
+
+				applySaSchemeBreakdownVisibility() {
+					const expanded = !!this.state.saSchemeExpanded;
+					const icon = document.getElementById("sa-scheme-toggle");
+					if (icon) icon.textContent = expanded ? "▼" : "▶";
+					document.querySelectorAll(".sa-scheme-breakdown-row").forEach((row) => {
+						row.style.display = expanded ? "table-row" : "none";
+					});
+				},
+
+				renderSaSchemeBreakdown(breakdown) {
+					document.querySelectorAll(".sa-scheme-breakdown-row").forEach((row) => row.remove());
+					const anchor = document.getElementById("sa-account-row");
+					if (!anchor) return;
+					const rows = Array.isArray(breakdown) ? breakdown : [];
+					if (!rows.length) {
+						this.state.saSchemeExpanded = false;
+						this.applySaSchemeBreakdownVisibility();
+						return;
+					}
+
+					let insertAfter = anchor;
+					rows.forEach((item) => {
+						const tr = document.createElement("tr");
+						tr.className = "sub-item sa-scheme-breakdown-row";
+						tr.style.display = this.state.saSchemeExpanded ? "table-row" : "none";
+						tr.style.background = "#f8fafc";
+						const rawName = String(item.product_name || item.scheme_code || "Unspecified");
+						const displayName = (window.frappe && frappe.utils && frappe.utils.escape_html)
+							? frappe.utils.escape_html(rawName)
+							: rawName.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+						const opened = this.formatIndianNumber(parseFloat(item.accounts_opened || 0));
+						const total = this.formatIndianNumber(parseFloat(item.accounts_total || 0));
+						tr.innerHTML = `
+							<td class="label-col" style="padding-left: 52px; font-size: 13px; font-weight: 600; color: #334155;">
+								<span style="color:#94a3b8; margin-right:6px; font-weight: 400;">↳</span>${displayName}
+							</td>
+							<td class="amount-col" style="font-size: 13px; color: #475569;">${opened}</td>
+							<td class="amount-col" style="font-size: 13px; color: #475569;">${total}</td>
+							<td class="bar-col"></td>
+						`;
+						insertAfter.insertAdjacentElement("afterend", tr);
+						insertAfter = tr;
+					});
+					this.applySaSchemeBreakdownVisibility();
+				},
+
+				toggleCaSchemeBreakdown() {
+					this.state.caSchemeExpanded = !this.state.caSchemeExpanded;
+					this.applyCaSchemeBreakdownVisibility();
+				},
+
+				applyCaSchemeBreakdownVisibility() {
+					const expanded = !!this.state.caSchemeExpanded;
+					document.querySelectorAll(".ca-scheme-breakdown-row").forEach((row) => {
+						row.style.display = expanded ? "table-row" : "none";
+					});
+				},
+
+				renderCaSchemeBreakdown(breakdown) {
+					document.querySelectorAll(".ca-scheme-breakdown-row").forEach((row) => row.remove());
+					const anchor = document.getElementById("ca-account-row");
+					if (!anchor) return;
+					const rows = Array.isArray(breakdown) ? breakdown : [];
+					if (!rows.length) {
+						this.state.caSchemeExpanded = false;
+						this.applyCaSchemeBreakdownVisibility();
+						return;
+					}
+
+					let insertAfter = anchor;
+					rows.forEach((item) => {
+						const tr = document.createElement("tr");
+						tr.className = "sub-item ca-scheme-breakdown-row";
+						tr.style.display = this.state.caSchemeExpanded ? "table-row" : "none";
+						tr.style.background = "#f8fafc";
+						const rawName = String(item.product_name || item.scheme_code || "Unspecified");
+						const displayName = (window.frappe && frappe.utils && frappe.utils.escape_html)
+							? frappe.utils.escape_html(rawName)
+							: rawName.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+						const opened = this.formatIndianNumber(parseFloat(item.accounts_opened || 0));
+						const total = this.formatIndianNumber(parseFloat(item.accounts_total || 0));
+						tr.innerHTML = `
+							<td class="label-col" style="padding-left: 52px; font-size: 13px; font-weight: 600; color: #334155;">
+								<span style="color:#94a3b8; margin-right:6px; font-weight: 400;">↳</span>${displayName}
+							</td>
+							<td class="amount-col" style="font-size: 13px; color: #475569;">${opened}</td>
+							<td class="amount-col" style="font-size: 13px; color: #475569;">${total}</td>
+							<td class="bar-col"></td>
+						`;
+						insertAfter.insertAdjacentElement("afterend", tr);
+						insertAfter = tr;
+					});
+					this.applyCaSchemeBreakdownVisibility();
+				},
+
+				toggleSaBookSchemeBreakdown() {
+					this.state.saBookSchemeExpanded = !this.state.saBookSchemeExpanded;
+					this.applySaBookSchemeBreakdownVisibility();
+				},
+
+				applySaBookSchemeBreakdownVisibility() {
+					const expanded = !!this.state.saBookSchemeExpanded;
+					document.querySelectorAll(".sa-book-scheme-breakdown-row").forEach((row) => {
+						row.style.display = expanded ? "table-row" : "none";
+					});
+				},
+
+				renderSaBookSchemeBreakdown(breakdown) {
+					document.querySelectorAll(".sa-book-scheme-breakdown-row").forEach((row) => row.remove());
+					const anchor = document.getElementById("sa-book-row");
+					if (!anchor) return;
+					const rows = Array.isArray(breakdown) ? breakdown : [];
+					if (!rows.length) {
+						this.state.saBookSchemeExpanded = false;
+						this.applySaBookSchemeBreakdownVisibility();
+						return;
+					}
+
+					let insertAfter = anchor;
+					rows.forEach((item) => {
+						const tr = document.createElement("tr");
+						tr.className = "sub-item sa-book-scheme-breakdown-row";
+						tr.style.display = this.state.saBookSchemeExpanded ? "table-row" : "none";
+						tr.style.background = "#f8fafc";
+						const rawName = String(item.product_name || item.scheme_code || "Unspecified");
+						const displayName = (window.frappe && frappe.utils && frappe.utils.escape_html)
+							? frappe.utils.escape_html(rawName)
+							: rawName.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+						const bookAmt = this.formatAmount(item.book_amount || 0);
+						tr.innerHTML = `
+							<td class="label-col" style="padding-left: 52px; font-size: 13px; font-weight: 600; color: #334155;">
+								<span style="color:#94a3b8; margin-right:6px; font-weight: 400;">↳</span>${displayName}
+							</td>
+							<td class="amount-col" style="font-size: 13px; color: #475569;">${bookAmt}</td>
+							<td class="bar-col"></td>
+						`;
+						insertAfter.insertAdjacentElement("afterend", tr);
+						insertAfter = tr;
+					});
+					this.applySaBookSchemeBreakdownVisibility();
+				},
+
+				toggleCaBookSchemeBreakdown() {
+					this.state.caBookSchemeExpanded = !this.state.caBookSchemeExpanded;
+					this.applyCaBookSchemeBreakdownVisibility();
+				},
+
+				applyCaBookSchemeBreakdownVisibility() {
+					const expanded = !!this.state.caBookSchemeExpanded;
+					document.querySelectorAll(".ca-book-scheme-breakdown-row").forEach((row) => {
+						row.style.display = expanded ? "table-row" : "none";
+					});
+				},
+
+				renderCaBookSchemeBreakdown(breakdown) {
+					document.querySelectorAll(".ca-book-scheme-breakdown-row").forEach((row) => row.remove());
+					const anchor = document.getElementById("ca-book-row");
+					if (!anchor) return;
+					const rows = Array.isArray(breakdown) ? breakdown : [];
+					if (!rows.length) {
+						this.state.caBookSchemeExpanded = false;
+						this.applyCaBookSchemeBreakdownVisibility();
+						return;
+					}
+
+					let insertAfter = anchor;
+					rows.forEach((item) => {
+						const tr = document.createElement("tr");
+						tr.className = "sub-item ca-book-scheme-breakdown-row";
+						tr.style.display = this.state.caBookSchemeExpanded ? "table-row" : "none";
+						tr.style.background = "#f8fafc";
+						const rawName = String(item.product_name || item.scheme_code || "Unspecified");
+						const displayName = (window.frappe && frappe.utils && frappe.utils.escape_html)
+							? frappe.utils.escape_html(rawName)
+							: rawName.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+						const bookAmt = this.formatAmount(item.book_amount || 0);
+						tr.innerHTML = `
+							<td class="label-col" style="padding-left: 52px; font-size: 13px; font-weight: 600; color: #334155;">
+								<span style="color:#94a3b8; margin-right:6px; font-weight: 400;">↳</span>${displayName}
+							</td>
+							<td class="amount-col" style="font-size: 13px; color: #475569;">${bookAmt}</td>
+							<td class="bar-col"></td>
+						`;
+						insertAfter.insertAdjacentElement("afterend", tr);
+						insertAfter = tr;
+					});
+					this.applyCaBookSchemeBreakdownVisibility();
 				},
 
 				value(v) {
@@ -4444,6 +4642,8 @@
 					updateComp('smbg-book', d.smbg_book, totalBookVal);
 					updateComp('dam-book', d.dam_book, totalBookVal);
 					updateComp('share-book', d.share_book, totalBookVal);
+					this.renderSaBookSchemeBreakdown(d.sa_scheme_breakdown || []);
+					this.renderCaBookSchemeBreakdown(d.ca_scheme_breakdown || []);
 
 					// --- COMPOSITION UPDATES (CUSTOMERS) ---
 					let totalCustVal = parseFloat(d.total_accounts_total) || 0;
@@ -4489,6 +4689,8 @@
 					updateCustComp('smbg-accounts-opened', 'total-smbg-no-of-customers', 'smbg-cust', d.smbg_accounts_opened, d.smbg_accounts_total, totalCustVal);
 					updateCustComp('dam-accounts-opened', 'total-dam-no-of-customers', 'dam-cust', d.dam_accounts_opened, d.dam_accounts_total || d.total_dam_no_of_customers, totalCustVal);
 					updateCustComp('share-accounts-opened', 'total-share-no-of-customers', 'share-cust', d.share_accounts_opened, d.share_accounts_total || d.total_share_no_of_customers, totalCustVal);
+					this.renderSaSchemeBreakdown(d.sa_scheme_breakdown || []);
+					this.renderCaSchemeBreakdown(d.ca_scheme_breakdown || []);
 
 					// Populate Demand & Collection Performance
 					if (this.el.demandCollectionAsOf) {
