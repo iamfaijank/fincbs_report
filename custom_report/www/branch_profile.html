@@ -2007,7 +2007,7 @@
 									</div>
 								</td>
 							</tr>
-							<tr class="sub-item">
+							<tr class="sub-item" id="ca-book-row" style="cursor: pointer;" onclick="BranchManagerProfile.toggleCaBookSchemeBreakdown()">
 								<td class="label-col">
 									<span class="acc-dot ca"></span>
 									<span>Current Account (CA)</span>
@@ -4057,7 +4057,8 @@
 					bmStatusCache: {},
 					saSchemeExpanded: false,
 					caSchemeExpanded: false,
-					saBookSchemeExpanded: false
+					saBookSchemeExpanded: false,
+					caBookSchemeExpanded: false
 				},
 
 				fetchChecklistStatus(solId, empId) {
@@ -4275,6 +4276,53 @@
 						insertAfter = tr;
 					});
 					this.applySaBookSchemeBreakdownVisibility();
+				},
+
+				toggleCaBookSchemeBreakdown() {
+					this.state.caBookSchemeExpanded = !this.state.caBookSchemeExpanded;
+					this.applyCaBookSchemeBreakdownVisibility();
+				},
+
+				applyCaBookSchemeBreakdownVisibility() {
+					const expanded = !!this.state.caBookSchemeExpanded;
+					document.querySelectorAll(".ca-book-scheme-breakdown-row").forEach((row) => {
+						row.style.display = expanded ? "table-row" : "none";
+					});
+				},
+
+				renderCaBookSchemeBreakdown(breakdown) {
+					document.querySelectorAll(".ca-book-scheme-breakdown-row").forEach((row) => row.remove());
+					const anchor = document.getElementById("ca-book-row");
+					if (!anchor) return;
+					const rows = Array.isArray(breakdown) ? breakdown : [];
+					if (!rows.length) {
+						this.state.caBookSchemeExpanded = false;
+						this.applyCaBookSchemeBreakdownVisibility();
+						return;
+					}
+
+					let insertAfter = anchor;
+					rows.forEach((item) => {
+						const tr = document.createElement("tr");
+						tr.className = "sub-item ca-book-scheme-breakdown-row";
+						tr.style.display = this.state.caBookSchemeExpanded ? "table-row" : "none";
+						tr.style.background = "#f8fafc";
+						const rawName = String(item.product_name || item.scheme_code || "Unspecified");
+						const displayName = (window.frappe && frappe.utils && frappe.utils.escape_html)
+							? frappe.utils.escape_html(rawName)
+							: rawName.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+						const bookAmt = this.formatAmount(item.book_amount || 0);
+						tr.innerHTML = `
+							<td class="label-col" style="padding-left: 52px; font-size: 13px; font-weight: 600; color: #334155;">
+								<span style="color:#94a3b8; margin-right:6px; font-weight: 400;">↳</span>${displayName}
+							</td>
+							<td class="amount-col" style="font-size: 13px; color: #475569;">${bookAmt}</td>
+							<td class="bar-col"></td>
+						`;
+						insertAfter.insertAdjacentElement("afterend", tr);
+						insertAfter = tr;
+					});
+					this.applyCaBookSchemeBreakdownVisibility();
 				},
 
 				value(v) {
@@ -4595,6 +4643,7 @@
 					updateComp('dam-book', d.dam_book, totalBookVal);
 					updateComp('share-book', d.share_book, totalBookVal);
 					this.renderSaBookSchemeBreakdown(d.sa_scheme_breakdown || []);
+					this.renderCaBookSchemeBreakdown(d.ca_scheme_breakdown || []);
 
 					// --- COMPOSITION UPDATES (CUSTOMERS) ---
 					let totalCustVal = parseFloat(d.total_accounts_total) || 0;
