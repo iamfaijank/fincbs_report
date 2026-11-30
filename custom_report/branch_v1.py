@@ -999,7 +999,24 @@ def get_book_position_details(sol_id: str = None, selected_date: str = None):
         result["sa_accounts_total"] + result["ca_accounts_total"] + result["tasc_accounts_total"] + result["fd_accounts_total"] +
         result["rd_accounts_total"] + result["dds_accounts_total"] + result["smbg_accounts_total"] + result["dam_accounts_total"] + result["share_accounts_total"]
     )
-    result["sa_scheme_breakdown"] = sorted(sa_scheme_map.values(), key=lambda x: x.get("scheme_code") or "")
+    sa_scheme_breakdown = sorted(sa_scheme_map.values(), key=lambda x: x.get("scheme_code") or "")
+    scheme_codes = [row.get("scheme_code") for row in sa_scheme_breakdown if row.get("scheme_code")]
+    product_name_map = {}
+    if scheme_codes:
+        try:
+            products = frappe.get_all(
+                "Product",
+                filters={"name": ["in", scheme_codes]},
+                fields=["name", "product_name"],
+                ignore_permissions=True,
+            )
+            product_name_map = {p.name: (p.product_name or p.name) for p in products}
+        except Exception:
+            product_name_map = {}
+    for row in sa_scheme_breakdown:
+        code = row.get("scheme_code") or ""
+        row["product_name"] = product_name_map.get(code, code)
+    result["sa_scheme_breakdown"] = sa_scheme_breakdown
     
     # Fetch DDS Demand, Collection from 'DD Tracker Report' for this sol_id
     dd_latest_date = frappe.db.get_value(
