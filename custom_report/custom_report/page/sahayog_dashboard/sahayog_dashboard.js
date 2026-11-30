@@ -9979,8 +9979,8 @@ class DrishtiDashboard {
 					// Build Hierarchical grouping: Zone -> Region -> Branch -> Designation -> Staff
 					const zones = {};
 					data.forEach(r => {
-						const z = r.zone || "Zone-1";
-						const reg = r.region || "Region-1";
+						const z = (r.zone || "ZONE-1").trim().toUpperCase();
+						const reg = (r.region || "REGION-1").trim().toUpperCase();
 						const dist = r.district || "HO";
 						const br = r.branch || "HO";
 						const desig = r.designation || "Other";
