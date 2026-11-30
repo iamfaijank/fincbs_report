@@ -10474,11 +10474,6 @@ class DrishtiDashboard {
 			}
 		];
 
-		// Filter out unpublished reports for non-System Managers
-		if (!frappe.user_roles.includes("System Manager")) {
-			this.misReportsList = this.misReportsList.filter(r => r.id !== "staff_productivity");
-		}
-
 		this.init();
 	}
 

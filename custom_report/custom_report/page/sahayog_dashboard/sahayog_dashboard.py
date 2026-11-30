@@ -7569,10 +7569,7 @@ def get_staff_productivity_combined_data(selected_date=None):
     Combined Staff Productivity Report aggregated by Employee (auth_id)
     across all 5 report types: BDE & BDO, RD, SMBG, DD, and CASA.
     Results are cached in Redis for fast access.
-    Restricted to System Manager only while in testing.
     """
-    if "System Manager" not in frappe.get_roles():
-        frappe.throw(_("Access Denied: Only System Managers are allowed to view this report."), frappe.PermissionError)
     from custom_report.rd_smbg_pending_report import get_cached_report
 
     cache_key = f"staff_productivity_combined:{selected_date or 'latest'}"
