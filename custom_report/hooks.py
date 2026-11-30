@@ -220,6 +220,22 @@ scheduler_events = {
 		"45 7 * * *": [
 			"custom_report.custom_report.doctype.ss_and_vs_report.ss_vs_sync.cleanup_ss_vs_old_monthly_records"
 		],
+		# Daily T-1 Staff Productivity Synchronizations starting at 07:50 AM IST with 5-minute intervals
+		"50 7 * * *": [
+			"custom_report.custom_report.doctype.staff_productivity.staff_productivity.daily_sync_bde_bdo"
+		],
+		"55 7 * * *": [
+			"custom_report.custom_report.doctype.staff_productivity.staff_productivity.daily_sync_rd"
+		],
+		"0 8 * * *": [
+			"custom_report.custom_report.doctype.staff_productivity.staff_productivity.daily_sync_smbg"
+		],
+		"5 8 * * *": [
+			"custom_report.custom_report.doctype.staff_productivity.staff_productivity.daily_sync_dd"
+		],
+		"10 8 * * *": [
+			"custom_report.custom_report.doctype.staff_productivity.staff_productivity.daily_sync_casa"
+		],
 		"45 6 * * *": [
 			"custom_report.custom_report.doctype.rd_and_smbg_pending.rd_and_smbg_pending.daily_sync_rd_and_smbg_pending"
 		],

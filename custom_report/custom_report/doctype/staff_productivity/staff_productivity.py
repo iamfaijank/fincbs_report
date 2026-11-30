@@ -1091,9 +1091,16 @@ def sync_staff_productivity(report_type, date=None):
 		title=f"Staff Productivity Sync ({report_type})",
 	) or []
 
-	# Records of a previous sync of this (date, report_type), replaced below.
+	# Records of this (report_type) in the same month up to sync_date (same-date re-sync
+	# plus earlier days like T-2), replaced below after the fresh insert succeeds.
+	month_start = get_first_day(sync_date)
 	existing = frappe.get_all(
-		DOCTYPE, filters={"report_type": report_type, "date": str(sync_date)}, pluck="name"
+		DOCTYPE,
+		filters={
+			"report_type": report_type,
+			"date": ["between", [str(month_start), str(sync_date)]],
+		},
+		pluck="name",
 	)
 
 	timestamp, user = now(), frappe.session.user or "Administrator"
@@ -1139,6 +1146,8 @@ def sync_staff_productivity(report_type, date=None):
 	frappe.db.commit()
 	_delete_names(existing)
 
+	frappe.cache.delete_keys("staff_productivity_combined:*")
+
 	summary = {
 		"report_type": report_type,
 		"date": str(sync_date),
@@ -1151,6 +1160,43 @@ def sync_staff_productivity(report_type, date=None):
 	frappe.logger().info(f"Staff Productivity Sync {summary}")
 
 	return summary
+
+
+def _run_daily_sync(report_type):
+	"""Execute daily T-1 Staff Productivity sync for a single report type with error logging."""
+	try:
+		return sync_staff_productivity(report_type)
+	except Exception:
+		frappe.log_error(
+			title=f"Staff Productivity Daily Sync Failed ({report_type})",
+			message=frappe.get_traceback(),
+		)
+		raise
+
+
+def daily_sync_bde_bdo():
+	"""Scheduled daily T-1 sync for BDE & BDO Staff Productivity."""
+	return _run_daily_sync("BDE & BDO")
+
+
+def daily_sync_rd():
+	"""Scheduled daily T-1 sync for RD Staff Productivity."""
+	return _run_daily_sync("RD")
+
+
+def daily_sync_smbg():
+	"""Scheduled daily T-1 sync for SMBG Staff Productivity."""
+	return _run_daily_sync("SMBG")
+
+
+def daily_sync_dd():
+	"""Scheduled daily T-1 sync for DD Staff Productivity."""
+	return _run_daily_sync("DD")
+
+
+def daily_sync_casa():
+	"""Scheduled daily T-1 sync for CASA Staff Productivity."""
+	return _run_daily_sync("CASA")
 
 
 @frappe.whitelist()
