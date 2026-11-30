@@ -5206,7 +5206,6 @@ class DrishtiDashboard {
 						if (self.tableData) {
 							self.renderMisTable(container.find("#mis-table-container"), dashboardInstance);
 							self.renderKPI(container.find("#mis-kpi-container"), dashboardInstance);
-							container.find("#mis-records-count").text(`${_getFilteredMISData(self).length} records`);
 						}
 					});
 					let searchTimeout;
@@ -5840,7 +5839,6 @@ class DrishtiDashboard {
 						if (self.tableData) {
 							self.renderMisTable(container.find("#mis-table-container"), dashboardInstance);
 							self.renderKPI(container.find("#mis-kpi-container"), dashboardInstance);
-							container.find("#mis-records-count").text(`${_getFilteredMISData(self).length} records`);
 						}
 					});
 					let searchTimeout;
