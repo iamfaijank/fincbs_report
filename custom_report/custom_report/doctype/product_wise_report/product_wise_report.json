@@ -42,7 +42,7 @@
    "in_list_view": 1,
    "in_standard_filter": 1,
    "label": "Product",
-   "options": "\nCASA\nDAM\nFD\nRD\nDD\nSMBG\nSHARE",
+   "options": "\nCASA\nDAM\nFD\nRD\nDD\nSMBG\nMIS\nSHARE\nOTHER",
    "search_index": 1
   },
   {

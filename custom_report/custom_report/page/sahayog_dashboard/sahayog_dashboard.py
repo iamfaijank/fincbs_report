@@ -70,6 +70,15 @@ def sahayog_cache(ttl=86400):
     return decorator
 
 
+def clear_all_sahayog_dashboard_cache():
+    """Clear all cached Sahayog Dashboard report, product, branch, and target caches after data sync."""
+    try:
+        clear_branch_category_report_cache()
+        clear_product_cache()
+    except Exception:
+        pass
+
+
 def _get_permission_fingerprint(user):
     """
     Hash of the user's live Report Preference / Employee permissions (read from DB, never cached
@@ -1244,11 +1253,11 @@ def build_zone_wise(branch_data, targets_map, target_type, district_map=None):
 
 
 def build_product_wise(branch_data, targets_map, target_type, selected_date=None, combined_filters=None):
-    # If selected_date is not present in Product Wise Report, fallback to the latest date available in the table
-    if not selected_date or not frappe.db.exists("Product Wise Report", {"date": selected_date}):
+    # Only fallback to latest available date when no date was explicitly selected
+    if not selected_date:
         selected_date = frappe.db.get_value("Product Wise Report", {}, "date", order_by="date desc")
 
-    if not selected_date:
+    if not selected_date or not frappe.db.exists("Product Wise Report", {"date": selected_date}):
         return [], []
 
     # Build dynamic WHERE clause from combined_filters
@@ -2894,7 +2903,6 @@ def execute_product_wise_bulk_insert(records: list, chunk_size: int = 5000) -> N
 
 
 @frappe.whitelist()
-@sahayog_cache(ttl=86400)
 def get_product_wise_casa(selected_date=None):
     from custom_report.db_connection import get_dr_connection
     from frappe.utils import getdate
@@ -3278,14 +3286,16 @@ GROUP BY
             ))
 
         # Deleting old records for this date and CASA products to prevent duplicates
+        casa_products = list({"CASA"} | {r[9] for r in bulk_data})
         frappe.db.delete("Product Wise Report", {
             "date": processed_date,
-            "product": "CASA"
+            "product": ["in", casa_products]
         })
 
         print(f"CASA Sync - Starting direct bulk insertion of {len(bulk_data)} records into Product Wise Report...", flush=True)
         execute_product_wise_bulk_insert(bulk_data, chunk_size=5000)
         frappe.db.commit()
+        clear_all_sahayog_dashboard_cache()
         
         print(f"CASA Sync - Successfully synced and committed {len(bulk_data)} records.", flush=True)
         return len(bulk_data)
@@ -3297,7 +3307,6 @@ GROUP BY
 
 
 @frappe.whitelist()
-@sahayog_cache(ttl=86400)
 def get_product_wise_tda(selected_date=None):
     from custom_report.db_connection import get_dr_connection
     from frappe.utils import getdate, now_datetime
@@ -3861,7 +3870,7 @@ WHERE sd.sol_id NOT IN ('1000','1031','1059','1081','1104');   ---EXCLUDE THESE 
             ))
 
         # Deleting old records for this date and TDA products to prevent duplicates
-        tda_products = ["TDA", "FD", "DD", "DAM", "SMBG", "RD", "OTHER", "SHARE"]
+        tda_products = list({"TDA", "FD", "DD", "DAM", "SMBG", "RD", "MIS", "OTHER", "SHARE"} | {r[9] for r in bulk_data})
         frappe.db.delete("Product Wise Report", {
             "date": processed_date,
             "product": ["in", tda_products]
@@ -3870,6 +3879,7 @@ WHERE sd.sol_id NOT IN ('1000','1031','1059','1081','1104');   ---EXCLUDE THESE 
         print(f"TDA Sync - Starting direct bulk insertion of {len(bulk_data)} records into Product Wise Report...", flush=True)
         execute_product_wise_bulk_insert(bulk_data, chunk_size=5000)
         frappe.db.commit()
+        clear_all_sahayog_dashboard_cache()
         
         print(f"TDA Sync - Successfully synced and committed {len(bulk_data)} records.", flush=True)
         return len(bulk_data)
