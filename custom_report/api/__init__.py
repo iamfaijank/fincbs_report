@@ -1861,6 +1861,56 @@ JOBS_REGISTRY = [
 		"doctype": "DD Tracker Report",
 		"filters": {},
 		"error_title": "daily_sync_dd_tracker"
+	},
+	{
+		"key": "daily_sync_bde_bdo",
+		"title": "Staff Productivity - BDE & BDO",
+		"category": "Staff Productivity",
+		"schedule_time": "07:50 AM",
+		"method": "custom_report.custom_report.doctype.staff_productivity.staff_productivity.daily_sync_bde_bdo",
+		"doctype": "Staff Productivity",
+		"filters": {"report_type": "BDE & BDO"},
+		"error_title": "Staff Productivity Daily Sync Failed (BDE & BDO)"
+	},
+	{
+		"key": "daily_sync_rd",
+		"title": "Staff Productivity - RD",
+		"category": "Staff Productivity",
+		"schedule_time": "07:55 AM",
+		"method": "custom_report.custom_report.doctype.staff_productivity.staff_productivity.daily_sync_rd",
+		"doctype": "Staff Productivity",
+		"filters": {"report_type": "RD"},
+		"error_title": "Staff Productivity Daily Sync Failed (RD)"
+	},
+	{
+		"key": "daily_sync_smbg",
+		"title": "Staff Productivity - SMBG",
+		"category": "Staff Productivity",
+		"schedule_time": "08:00 AM",
+		"method": "custom_report.custom_report.doctype.staff_productivity.staff_productivity.daily_sync_smbg",
+		"doctype": "Staff Productivity",
+		"filters": {"report_type": "SMBG"},
+		"error_title": "Staff Productivity Daily Sync Failed (SMBG)"
+	},
+	{
+		"key": "daily_sync_dd",
+		"title": "Staff Productivity - DD",
+		"category": "Staff Productivity",
+		"schedule_time": "08:05 AM",
+		"method": "custom_report.custom_report.doctype.staff_productivity.staff_productivity.daily_sync_dd",
+		"doctype": "Staff Productivity",
+		"filters": {"report_type": "DD"},
+		"error_title": "Staff Productivity Daily Sync Failed (DD)"
+	},
+	{
+		"key": "daily_sync_casa",
+		"title": "Staff Productivity - CASA",
+		"category": "Staff Productivity",
+		"schedule_time": "08:10 AM",
+		"method": "custom_report.custom_report.doctype.staff_productivity.staff_productivity.daily_sync_casa",
+		"doctype": "Staff Productivity",
+		"filters": {"report_type": "CASA"},
+		"error_title": "Staff Productivity Daily Sync Failed (CASA)"
 	}
 ]
 
