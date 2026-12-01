@@ -1162,10 +1162,10 @@ def sync_staff_productivity(report_type, date=None):
 	return summary
 
 
-def _run_daily_sync(report_type):
+def _run_daily_sync(report_type, date=None):
 	"""Execute daily T-1 Staff Productivity sync for a single report type with error logging."""
 	try:
-		return sync_staff_productivity(report_type)
+		return sync_staff_productivity(report_type, date=date)
 	except Exception:
 		frappe.log_error(
 			title=f"Staff Productivity Daily Sync Failed ({report_type})",
@@ -1174,29 +1174,29 @@ def _run_daily_sync(report_type):
 		raise
 
 
-def daily_sync_bde_bdo():
+def daily_sync_bde_bdo(date=None):
 	"""Scheduled daily T-1 sync for BDE & BDO Staff Productivity."""
-	return _run_daily_sync("BDE & BDO")
+	return _run_daily_sync("BDE & BDO", date=date)
 
 
-def daily_sync_rd():
+def daily_sync_rd(date=None):
 	"""Scheduled daily T-1 sync for RD Staff Productivity."""
-	return _run_daily_sync("RD")
+	return _run_daily_sync("RD", date=date)
 
 
-def daily_sync_smbg():
+def daily_sync_smbg(date=None):
 	"""Scheduled daily T-1 sync for SMBG Staff Productivity."""
-	return _run_daily_sync("SMBG")
+	return _run_daily_sync("SMBG", date=date)
 
 
-def daily_sync_dd():
+def daily_sync_dd(date=None):
 	"""Scheduled daily T-1 sync for DD Staff Productivity."""
-	return _run_daily_sync("DD")
+	return _run_daily_sync("DD", date=date)
 
 
-def daily_sync_casa():
+def daily_sync_casa(date=None):
 	"""Scheduled daily T-1 sync for CASA Staff Productivity."""
-	return _run_daily_sync("CASA")
+	return _run_daily_sync("CASA", date=date)
 
 
 @frappe.whitelist()
