@@ -167,8 +167,7 @@ def get_branch_profile_data(sol_id: str):
         profile_data["bde"] = int(c.get("bde_count") or 0)
         profile_data["bdo"] = int(c.get("bdo_count") or 0)
         profile_data["ro"] = int(c.get("ro_count") or 0)
-        if "staff_count" not in profile_data or not profile_data.get("staff_count"):
-            profile_data["staff_count"] = int(c.get("total_active_staff") or 0)
+        profile_data["staff_count"] = int(c.get("total_active_staff") or 0)
 
     frappe.cache().set_value(cache_key, profile_data, expires_in_sec=1800)
     return profile_data
@@ -1155,7 +1154,8 @@ def get_employee_details_by_sol(sol_id: str):
                 COALESCE(monthly_business, 0) as monthly_business,
                 COALESCE(yearly_business, 0) as yearly_business
             FROM `tabEmployee`
-            WHERE (sol_id IN %(branches)s OR sahayog_branch IN %(branches)s OR branch IN %(branches)s)
+            WHERE status = 'Active'
+              AND (sol_id IN %(branches)s OR sahayog_branch IN %(branches)s OR branch IN %(branches)s)
             ORDER BY employee_name ASC
         """, {"branches": possible_branch_values}, as_dict=True)
 

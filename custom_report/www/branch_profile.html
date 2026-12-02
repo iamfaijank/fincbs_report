@@ -1351,6 +1351,18 @@
 			color: #333333;
 		}
 
+		.chip.clickable {
+			cursor: pointer;
+			transition: all 0.2s ease;
+		}
+
+		.chip.clickable:hover {
+			border-color: #097c80;
+			background: #f0fdfa;
+			transform: translateY(-2px);
+			box-shadow: 0 4px 12px rgba(9, 124, 128, 0.12);
+		}
+
 		@media (max-width: 992px) {
 			.details-row {
 				flex-direction: column;
@@ -1556,7 +1568,7 @@
 						</div>
 
 						<div class="designation-chips" style="margin-bottom: 25px; margin-top: 0;">
-							<div class="chip">
+							<div class="chip clickable" data-role="BDE" title="Click to view BDE list" onclick="BranchManagerProfile.openDesignationQuickList('BDE')">
 								<div
 									style="display: flex; align-items: center; justify-content: center; gap: 4px; margin-bottom: 4px;">
 									<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -1568,7 +1580,7 @@
 								</div>
 								<span class="chip-value" id="bde-chip-val">--</span>
 							</div>
-							<div class="chip">
+							<div class="chip clickable" data-role="BDO" title="Click to view BDO list" onclick="BranchManagerProfile.openDesignationQuickList('BDO')">
 								<div
 									style="display: flex; align-items: center; justify-content: center; gap: 4px; margin-bottom: 4px;">
 									<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -1580,7 +1592,7 @@
 								</div>
 								<span class="chip-value" id="bdo-chip-val">--</span>
 							</div>
-							<div class="chip">
+							<div class="chip clickable" data-role="RO" title="Click to view RO list" onclick="BranchManagerProfile.openDesignationQuickList('RO')">
 								<div
 									style="display: flex; align-items: center; justify-content: center; gap: 4px; margin-bottom: 4px;">
 									<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -2534,7 +2546,10 @@
 			<section class="staff-detail-section" id="manpower-details-section">
 				<div class="manpower-header-sticky"
 					style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; gap: 15px; flex-wrap: wrap;">
-					<h2 style="margin: 0; white-space: nowrap;">Manpower Details</h2>
+					<div style="display: flex; align-items: center; gap: 10px;">
+						<h2 style="margin: 0; white-space: nowrap;">Manpower Details</h2>
+						<span id="manpower-table-count" style="font-size: 12px; font-weight: 700; color: #097c80; background: #ccfbf1; padding: 3px 10px; border-radius: 999px; white-space: nowrap;">0 Staff</span>
+					</div>
 
 					<div style="flex: 1; min-width: 250px; max-width: 400px; position: relative;">
 						<input type="text" id="manpower-search-input" placeholder="Search by Name or ID..."
@@ -2559,6 +2574,7 @@
 					<table class="financial-table">
 						<thead>
 							<tr>
+								<th style="text-align: center; width: 55px; white-space: nowrap;">Sr. No.</th>
 								<th id="sort-emp-id" style="cursor: pointer; white-space: nowrap;">
 									Employee ID
 									<span id="emp-id-sort-icon" class="fa fa-sort"
@@ -2578,7 +2594,7 @@
 						</thead>
 						<tbody id="manpower-details-tbody">
 							<tr>
-								<td colspan="9" style="text-align: center; color: #64748b; padding: 20px;">
+								<td colspan="10" style="text-align: center; color: #64748b; padding: 20px;">
 									No manpower data available.
 								</td>
 							</tr>
@@ -2819,6 +2835,20 @@
 					<button id="dl-modal-cancel" style="padding:8px 16px; border:1px solid #cbd5e1; border-radius:6px; font-size:13px; font-weight:600; color:#475569; background:#fff; cursor:pointer; transition:all 0.15s;">Cancel</button>
 					<button id="dl-modal-submit" style="padding:8px 20px; border:none; border-radius:6px; font-size:13px; font-weight:600; color:#fff; background:var(--primary-1, #097c80); cursor:pointer; transition:all 0.15s;">Download</button>
 				</div>
+			</div>
+		</div>
+
+		<!-- Designation Quick List Modal -->
+		<div id="designation-quick-modal" onclick="if (event.target === this) BranchManagerProfile.closeDesignationQuickList()" style="display:none; position:fixed; inset:0; z-index:99999; background:rgba(15,23,42,0.55); backdrop-filter:blur(4px); justify-content:center; align-items:center; padding:16px; box-sizing:border-box;">
+			<div style="background:#fff; border-radius:14px; width:100%; max-width:560px; max-height:82vh; display:flex; flex-direction:column; box-shadow:0 20px 60px rgba(0,0,0,0.25); overflow:hidden;">
+				<div style="display:flex; justify-content:space-between; align-items:center; padding:14px 20px; border-bottom:1px solid #e2e8f0; background:#f8fafc;">
+					<div style="display:flex; align-items:center; gap:8px;">
+						<span id="dq-modal-title" style="font-size:15px; font-weight:700; color:#0f172a;">Staff List</span>
+						<span id="dq-modal-count" style="font-size:11px; font-weight:700; color:#097c80; background:#ccfbf1; padding:2px 8px; border-radius:999px;">0</span>
+					</div>
+					<button onclick="BranchManagerProfile.closeDesignationQuickList()" style="background:none; border:none; font-size:22px; color:#64748b; cursor:pointer; padding:0 4px; line-height:1;">&times;</button>
+				</div>
+				<div id="dq-modal-body" style="padding:14px 18px; overflow-y:auto; flex:1; display:flex; flex-direction:column; gap:10px;"></div>
 			</div>
 		</div>
 
@@ -4781,7 +4811,7 @@
 						if (this.el.manpowerDetailsTbody) {
 							this.el.manpowerDetailsTbody.innerHTML = `
                                 <tr>
-                                    <td colspan="9" style="text-align: center; color: #dc2626; padding: 20px;">
+                                    <td colspan="10" style="text-align: center; color: #dc2626; padding: 20px;">
                                         Error loading data.
                                     </td>
                                 </tr>
@@ -4792,6 +4822,62 @@
 					}
 				},
 
+				openDesignationQuickList(roleKey) {
+					const roleMap = {
+						BDE: { title: "Business Development Executive (BDE)", match: "business development executive" },
+						BDO: { title: "Block Development Officer (BDO)", match: "block development officer" },
+						RO: { title: "Relationship Officer (RO)", match: "relationship officer" }
+					};
+					const cfg = roleMap[roleKey];
+					const modal = document.getElementById("designation-quick-modal");
+					const titleEl = document.getElementById("dq-modal-title");
+					const countEl = document.getElementById("dq-modal-count");
+					const bodyEl = document.getElementById("dq-modal-body");
+					if (!cfg || !modal || !bodyEl) return;
+
+					const list = (this.state.employees || []).filter(emp =>
+						(emp.designation || "").toLowerCase().trim().includes(cfg.match)
+					);
+
+					if (titleEl) titleEl.textContent = cfg.title;
+					if (countEl) countEl.textContent = list.length;
+
+					if (list.length === 0) {
+						bodyEl.innerHTML = `<div style="text-align:center; padding:28px 12px; color:#64748b; font-size:13px;">No active ${roleKey} employees found.</div>`;
+					} else {
+						const esc = (s) => String(s || "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+						bodyEl.innerHTML = list.map(emp => {
+							const empId = esc(emp.employee_number || "--");
+							const name = esc(emp.employee_name || "--");
+							const desig = esc(emp.designation || "--");
+							const vintage = esc(this.calculateExperience(emp.date_of_joining));
+							const mobile = emp.cell_number ? esc(emp.cell_number) : "--";
+							const leads = emp.total_leads ?? 0;
+							const converted = emp.total_converted ?? 0;
+							return `
+								<div style="display:flex; justify-content:space-between; align-items:center; gap:12px; padding:10px 14px; border:1px solid #e2e8f0; border-radius:10px; background:#f8fafc;">
+									<div style="min-width:0;">
+										<div style="font-size:13.5px; font-weight:700; color:#0f172a; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${name}</div>
+										<div style="font-size:11.5px; color:#64748b; margin-top:2px;">ID: <strong style="color:#334155;">${empId}</strong> &bull; ${desig}</div>
+										<div style="font-size:11px; color:#64748b; margin-top:2px;">Mobile: ${mobile} &bull; Vintage: ${vintage}</div>
+									</div>
+									<div style="text-align:right; flex-shrink:0;">
+										<div style="font-size:11px; color:#64748b;">Leads / Conv</div>
+										<div style="font-size:13px; font-weight:700; color:#097c80;">${leads} / ${converted}</div>
+									</div>
+								</div>
+							`;
+						}).join("");
+					}
+
+					modal.style.display = "flex";
+				},
+
+				closeDesignationQuickList() {
+					const modal = document.getElementById("designation-quick-modal");
+					if (modal) modal.style.display = "none";
+				},
+
 				renderManpowerDetails() {
 					const tbody = this.el.manpowerDetailsTbody;
 					if (!tbody) return;
@@ -4800,29 +4886,11 @@
 					const filter = this.state.manpowerFilter;
 					const query = this.state.manpowerSearchQuery.toLowerCase().trim();
 
-					const allowedDesignations = [
-						"Assistant Branch Manager",
-						"Branch Channel Manager",
-						"Business Development Executive",
-						"Block Development Officer",
-						"Branch Manager",
-						"Senior Branch Manager",
-						"Branch Officer",
-						"Customer Service Officer",
-						"Branch Operation Manager",
-						"Branch Sales Manager",
-						"Relationship Officer"
-					].map(d => d.trim().toLowerCase());
-
 					const excludedPrefixes = ['ABPS', 'MCPS', 'NP', 'NT', 'P'];
 					let filteredEmployees = this.state.employees.filter(emp => {
 						// 0. Exclude prefixed IDs
 						const empId = (emp.employee_number || '').toUpperCase();
 						if (excludedPrefixes.some(p => empId.startsWith(p))) return false;
-
-						// 0.5. Designation Filter
-						const empDesignation = (emp.designation || '').trim().toLowerCase();
-						if (!allowedDesignations.includes(empDesignation)) return false;
 
 						// 1. PIP Filter
 						let passPip = true;
@@ -4867,10 +4935,18 @@
 						});
 					}
 
+					const countBadge = document.getElementById("manpower-table-count");
+					if (countBadge) {
+						const totalActive = (this.state.employees || []).length;
+						countBadge.textContent = filteredEmployees.length === totalActive
+							? `${totalActive} Staff`
+							: `${filteredEmployees.length} / ${totalActive} Staff`;
+					}
+
 					if (!filteredEmployees || filteredEmployees.length === 0) {
 						tbody.innerHTML = `
                             <tr>
-                                <td colspan="9" style="text-align: center; color: #64748b; padding: 20px;">
+                                <td colspan="10" style="text-align: center; color: #64748b; padding: 20px;">
                                     No matching manpower data available.
                                 </td>
                             </tr>
@@ -4878,7 +4954,7 @@
 						return;
 					}
 
-					filteredEmployees.forEach(emp => {
+					filteredEmployees.forEach((emp, idx) => {
 						const tr = document.createElement("tr");
 						const isPip = emp.pip_status == 1;
 
@@ -4887,6 +4963,7 @@
 						}
 
 						tr.innerHTML = `
+                            <td style="text-align: center; font-weight: 600; color: #64748b;">${idx + 1}</td>
                             <td>${this.value(emp.employee_number)}</td>
                             <td>
                                 <div style="font-weight: 600; color: #333;">${this.value(emp.employee_name)}</div>
