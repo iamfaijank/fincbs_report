@@ -9760,6 +9760,8 @@ class DrishtiDashboard {
 				allExpanded: false,
 				selectedMisZones: [],
 				selectedStaffRows: {},
+				rankMode: false,
+				rankLimit: 10,
 				currentPage: 1,
 				pageSize: 50,
 				render: function (container, dashboardInstance, seq) {
@@ -9768,8 +9770,12 @@ class DrishtiDashboard {
 						<div style="display: flex; gap: 8px; align-items: center; margin-bottom: 10px; flex-wrap: wrap;" id="mis-controls">
 							<input type="date" id="mis-date-filter" value="${dashboardInstance.state.selectedDate || ''}" placeholder="Select date" style="padding: 5px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12px; font-weight: 600; color: #1b263b; background: white; cursor: pointer; outline: none;">
 							<input type="text" id="mis-sp-search" placeholder="Search staff, auth ID, branch, sol ID, designation..." style="padding: 5px 12px; border: 1px solid #cbd5e1; border-radius: 6px; min-width: 280px; background: white; color: #1b263b; font-size: 13px; outline: none;">
-							<button type="button" id="mis-sp-expand-toggle" style="background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; padding: 5px 12px; font-size: 12px; font-weight: 600; border-radius: 6px; cursor: pointer; white-space: nowrap;">▼ Expand All</button>
+							<button type="button" id="mis-sp-expand-toggle" style="background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; padding: 5px 12px; font-size: 12px; font-weight: 600; border-radius: 6px; cursor: pointer; white-space: nowrap; ${self.rankMode ? 'display: none;' : ''}">▼ Expand All</button>
 							<button type="button" id="mis-sp-refetch" style="background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; padding: 5px 12px; font-size: 12px; font-weight: 600; border-radius: 6px; cursor: pointer; white-space: nowrap;">⟳ Refetch</button>
+							<label style="display: inline-flex; align-items: center; gap: 6px; margin: 0; padding: 5px 12px; border: 1px solid ${self.rankMode ? '#417d81' : '#cbd5e1'}; border-radius: 6px; background: ${self.rankMode ? 'rgba(65,125,129,0.1)' : '#f8fafc'}; color: ${self.rankMode ? '#0f172a' : '#475569'}; font-size: 12px; font-weight: 700; cursor: pointer; user-select: none; white-space: nowrap;">
+								<input type="checkbox" id="mis-sp-rank-mode" ${self.rankMode ? 'checked' : ''} style="cursor: pointer; margin: 0; width: 14px; height: 14px; accent-color: #417d81;">
+								Rank Mode
+							</label>
 							<div style="display: flex; align-items: center; gap: 6px; margin-left: auto;">
 								<span style="font-weight: 700; color: #0d1b2a; font-size: 12px; white-space: nowrap;">Format:</span>
 								<div class="btn-group mis-format-toggle" role="group">
@@ -9808,7 +9814,10 @@ class DrishtiDashboard {
 								if (dashboardInstance._misRenderSeq !== seq) return;
 								container.find("#mis-sp-loading").hide();
 								if (r.message && r.message.length) {
-									self.tableData = filterMisTableDataByUserPermissions(r.message, fOpts);
+									self.tableData = filterMisTableDataByUserPermissions(r.message, fOpts).filter(row => {
+										const empCode = String(row.employee_code || row.auth_id || "").trim();
+										return empCode && !/^[A-Za-z]/.test(empCode);
+									});
 									self.renderKPI(container.find("#mis-sp-kpi-container"), dashboardInstance);
 									container.find("#mis-sp-records-count").text(`${self.tableData.length} Staff`);
 									self.renderMisTable(container.find("#mis-sp-table-container"), dashboardInstance);
@@ -9930,7 +9939,10 @@ class DrishtiDashboard {
 				},
 				getFilteredData: function () {
 					const self = this;
-					let list = self.tableData || [];
+					let list = (self.tableData || []).filter(r => {
+						const empCode = String(r.employee_code || r.auth_id || "").trim();
+						return empCode && !/^[A-Za-z]/.test(empCode);
+					});
 					if (self.selectedMisZones && self.selectedMisZones.length > 0) {
 						list = list.filter(r => self.selectedMisZones.includes(r.zone));
 					}
@@ -9976,9 +9988,13 @@ class DrishtiDashboard {
 						return `<span style="color: ${color}; font-weight: 700;">${pct}%</span>`;
 					};
 
-					// Build Hierarchical grouping: Zone -> Region -> Branch -> Designation -> Staff
+					const prevScrollTop = tableContainer.find("#mis-sp-table-scroll").scrollTop() || 0;
+					const isRankMode = !!self.rankMode;
+
+					// Build Hierarchical grouping: Zone -> Region -> Branch -> Designation -> Staff (skipped in Rank Mode)
 					const zones = {};
-					data.forEach(r => {
+					if (!isRankMode) {
+						data.forEach(r => {
 						const z = (r.zone || "ZONE-1").trim().toUpperCase();
 						const reg = (r.region || "REGION-1").trim().toUpperCase();
 						const dist = r.district || "HO";
@@ -10022,18 +10038,19 @@ class DrishtiDashboard {
 							t.casa_ac += r.casa_ac || 0;
 							t.casa_mab += r.casa_inc_mab || 0;
 						});
-					});
+						});
+					}
 
 					let html = `
-						<div style="overflow: auto; max-height: calc(100vh - 280px); max-width: 100%; border: 1px solid #cbd5e1; border-radius: 8px; background: white; box-shadow: 0 1px 3px rgba(0,0,0,0.05);">
+						<div id="mis-sp-table-scroll" style="overflow: auto; max-height: calc(100vh - 280px); max-width: 100%; border: 1px solid #cbd5e1; border-radius: 8px; background: white; box-shadow: 0 1px 3px rgba(0,0,0,0.05);">
 							<table class="table table-bordered mis-table" style="margin-bottom: 0; font-size: 12px; width: 100%; white-space: nowrap;">
 								<thead style="position: sticky; top: 0; z-index: 5;">
 									<tr style="background: #1e293b; color: white; text-align: center;">
 										<th rowspan="2" style="vertical-align: middle; width: 34px; text-align: center;">✓</th>
-										<th rowspan="2" style="vertical-align: middle; min-width: 250px; text-align: left; padding: 10px 14px;">Hierarchy / Staff Details</th>
-										<th rowspan="2" style="vertical-align: middle; min-width: 90px;">Auth ID</th>
-										<th rowspan="2" style="vertical-align: middle; min-width: 130px;">Designation</th>
-										<th colspan="8" style="background: #0369a1;">New Account Productivity (BDE & BDO)</th>
+										${isRankMode ? '<th rowspan="2" style="vertical-align: middle; width: 58px; text-align: center;">Rank</th>' : ''}
+										<th rowspan="2" style="vertical-align: middle; min-width: 250px; text-align: left; padding: 10px 14px;">${isRankMode ? 'Staff Details' : 'Hierarchy / Staff Details'}</th>
+										${isRankMode ? '' : '<th rowspan="2" style="vertical-align: middle; min-width: 90px;">Auth ID</th><th rowspan="2" style="vertical-align: middle; min-width: 130px;">Designation</th>'}
+										<th colspan="16" style="background: #0369a1;">New Account Productivity (BDE & BDO)</th>
 										<th colspan="2" style="background: #047857;">Daily Deposit (DD)</th>
 										<th colspan="2" style="background: #b45309;">Recurring Deposit (RD)</th>
 										<th colspan="2" style="background: #6d28d9;">SMBG</th>
@@ -10041,14 +10058,22 @@ class DrishtiDashboard {
 										<th colspan="5" style="background: #be185d;">CASA</th>
 									</tr>
 									<tr style="background: #334155; color: #f8fafc; font-size: 11px; text-align: right;">
-										<th style="text-align: right;">DD (Ac / Amt)</th>
-										<th style="text-align: right;">SMBG (Ac / Amt)</th>
-										<th style="text-align: right;">RD (Ac / Amt)</th>
-										<th style="text-align: right;">FD (Ac / Amt)</th>
-										<th style="text-align: right;">FD 6M (Ac / Amt)</th>
-										<th style="text-align: right;">DAM (Ac / Amt)</th>
-										<th style="text-align: right;">MIS (Ac / Amt)</th>
-										<th style="text-align: right; background: #0284c7; color: white;">Total (Ac / Amt)</th>
+										<th style="text-align: right;">DD Ac</th>
+										<th style="text-align: right;">DD Amt</th>
+										<th style="text-align: right;">SMBG Ac</th>
+										<th style="text-align: right;">SMBG Amt</th>
+										<th style="text-align: right;">RD Ac</th>
+										<th style="text-align: right;">RD Amt</th>
+										<th style="text-align: right;">FD Ac</th>
+										<th style="text-align: right;">FD Amt</th>
+										<th style="text-align: right;">FD 6M Ac</th>
+										<th style="text-align: right;">FD 6M Amt</th>
+										<th style="text-align: right;">DAM Ac</th>
+										<th style="text-align: right;">DAM Amt</th>
+										<th style="text-align: right;">MIS Ac</th>
+										<th style="text-align: right;">MIS Amt</th>
+										<th style="text-align: right; background: #0284c7; color: white;">Total Ac</th>
+										<th style="text-align: right; background: #0284c7; color: white;">Total Amt</th>
 										
 										<th style="text-align: right;">Demand</th>
 										<th style="text-align: right;">Collection</th>
@@ -10104,6 +10129,113 @@ class DrishtiDashboard {
 						return list[0] || {};
 					};
 
+					const toTitleCase = (str) => String(str || "")
+						.trim()
+						.toLowerCase()
+						.replace(/\b\w/g, (ch) => ch.toUpperCase());
+
+					const renderStaffRow = (st, rankIndex) => {
+						const statusColor = (st.status || "Active").toLowerCase() === "active" ? "#16a34a" : "#dc2626";
+						const statusBg = (st.status || "Active").toLowerCase() === "active" ? "#dcfce7" : "#fee2e2";
+						const rowKey = frappe.utils.escape_html(`${st.auth_id || ""}_${st.employee_name || ""}_${st.branch || ""}`);
+						const isChecked = !!self.selectedStaffRows[rowKey];
+						let rankCell = "";
+						if (isRankMode) {
+							const rankNo = rankIndex + 1;
+							const badgeStyle = rankNo === 1
+								? "background: #fef3c7; color: #b45309; border: 1px solid #f59e0b;"
+								: rankNo === 2
+									? "background: #f1f5f9; color: #334155; border: 1px solid #94a3b8;"
+									: rankNo === 3
+										? "background: #ffedd5; color: #9a3412; border: 1px solid #fb923c;"
+										: "background: #f8fafc; color: #475569;";
+							rankCell = `<td style="text-align: center; vertical-align: middle; font-weight: 800;"><span style="display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; ${badgeStyle}">#${rankNo}</span></td>`;
+						}
+						const branchMeta = isRankMode
+							? `<div style="font-size: 11px; color: #64748b; margin-top: 2px;"><span style="font-family: monospace; color: #334155; font-weight: 600;">${frappe.utils.escape_html(self.formatEmpId(st.auth_id))}</span> • ${frappe.utils.escape_html(st.designation || "-")} • ${frappe.utils.escape_html(st.branch_name || st.branch || "-")}${st.zone ? ` (${frappe.utils.escape_html(st.zone)})` : ""}</div>`
+							: "";
+						return `
+							<tr class="mis-sp-staff-row" style="background: ${isChecked ? "#fef08a" : "white"};">
+								<td style="text-align: center; vertical-align: middle;">
+									<input type="checkbox" class="mis-sp-row-check" data-row-key="${rowKey}" ${isChecked ? "checked" : ""} style="cursor: pointer; width: 14px; height: 14px;" />
+								</td>
+								${rankCell}
+								<td style="text-align: left; padding-left: ${isRankMode ? "14px" : "70px"}; font-weight: 500;">
+									<span style="color: #0f172a; font-weight: 600;">${frappe.utils.escape_html(toTitleCase(st.employee_name))}</span>
+									<span style="display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 4px; font-size: 10px; font-weight: 700; color: ${statusColor}; background: ${statusBg};">${st.status || "Active"}</span>
+									${branchMeta}
+								</td>
+								${isRankMode ? "" : `<td style="font-family: monospace; color: #475569;">${self.formatEmpId(st.auth_id)}</td><td style="color: #475569; font-weight: 500;">${st.designation}</td>`}
+								
+								<td style="text-align: right;">${fmtCount(st.dd_ac)}</td>
+								<td style="text-align: right;">${fmtAmt(st.dd_amt)}</td>
+								<td style="text-align: right;">${fmtCount(st.smbg_ac)}</td>
+								<td style="text-align: right;">${fmtAmt(st.smbg_amt)}</td>
+								<td style="text-align: right;">${fmtCount(st.rd_ac)}</td>
+								<td style="text-align: right;">${fmtAmt(st.rd_amt)}</td>
+								<td style="text-align: right;">${fmtCount(st.fd_ac)}</td>
+								<td style="text-align: right;">${fmtAmt(st.fd_amt)}</td>
+								<td style="text-align: right;">${fmtCount(st.fd_6m_ac)}</td>
+								<td style="text-align: right;">${fmtAmt(st.fd_6m_amt)}</td>
+								<td style="text-align: right;">${fmtCount(st.dam_ac)}</td>
+								<td style="text-align: right;">${fmtAmt(st.dam_amt)}</td>
+								<td style="text-align: right;">${fmtCount(st.mis_ac)}</td>
+								<td style="text-align: right;">${fmtAmt(st.mis_amt)}</td>
+								<td style="text-align: right; font-weight: 700; color: #0284c7;">${fmtCount(st.total_ac)}</td>
+								<td style="text-align: right; font-weight: 700; color: #0284c7;">${fmtAmt(st.total_amt)}</td>
+								
+								<td style="text-align: right;">${fmtAmt(st.dd_demand)}</td>
+								<td style="text-align: right;">${fmtAmt(st.dd_collection)}</td>
+								
+								<td style="text-align: right;">${fmtAmt(st.rd_demand)}</td>
+								<td style="text-align: right;">${fmtAmt(st.rd_collection)}</td>
+								
+								<td style="text-align: right;">${fmtAmt(st.smbg_demand)}</td>
+								<td style="text-align: right;">${fmtAmt(st.smbg_collection)}</td>
+								
+								<td style="text-align: right;">${fmtAmt(st.total_demand)}</td>
+								<td style="text-align: right;">${fmtAmt(st.total_collection)}</td>
+								<td style="text-align: right;">${fmtPct(st.total_collection, st.total_demand)}</td>
+								
+								<td style="text-align: right;">${fmtCount(st.casa_sa)}</td>
+								<td style="text-align: right;">${fmtCount(st.casa_ca)}</td>
+								<td style="text-align: right;">${fmtCount(st.casa_tasc)}</td>
+								<td style="text-align: right;">${fmtCount(st.casa_ac)}</td>
+								<td style="text-align: right;">${fmtAmt(st.casa_inc_mab)}</td>
+							</tr>
+						`;
+					};
+
+					let rankFooterHtml = "";
+					if (isRankMode) {
+						const rankedStaff = data.slice().sort((a, b) => {
+							const amtDiff = (parseFloat(b.total_amt) || 0) - (parseFloat(a.total_amt) || 0);
+							if (amtDiff !== 0) return amtDiff;
+							const colDiff = (parseFloat(b.total_collection) || 0) - (parseFloat(a.total_collection) || 0);
+							if (colDiff !== 0) return colDiff;
+							const acDiff = (parseInt(b.total_ac, 10) || 0) - (parseInt(a.total_ac, 10) || 0);
+							if (acDiff !== 0) return acDiff;
+							return (a.employee_name || "").localeCompare(b.employee_name || "", undefined, { numeric: true, sensitivity: "base" });
+						});
+						const limit = self.rankLimit || 10;
+						const visibleStaff = rankedStaff.slice(0, limit);
+						visibleStaff.forEach((st, idx) => {
+							html += renderStaffRow(st, idx);
+						});
+						if (rankedStaff.length > 0) {
+							const remaining = rankedStaff.length - visibleStaff.length;
+							rankFooterHtml = `
+								<div style="display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; background: #f8fafc; border: 1px solid #cbd5e1; border-top: none; border-radius: 0 0 8px 8px; font-size: 12px; color: #475569;">
+									<span style="font-weight: 600;">Showing Top ${visibleStaff.length} of ${rankedStaff.length} Staff</span>
+									${remaining > 0 ? `<button type="button" id="mis-sp-rank-load-more" style="background: #417d81; color: white; border: none; padding: 6px 14px; border-radius: 6px; font-size: 12px; font-weight: 700; cursor: pointer;">Load Next ${Math.min(10, remaining)}</button>` : '<span style="font-weight: 600; color: #16a34a;">All Staff Loaded</span>'}
+								</div>
+							`;
+						}
+					} else {
+					const renderGroupNewAcCells = (totals, totalStyle) => {
+						const blanks = '<td style="text-align: right;">-</td>'.repeat(14);
+						return `${blanks}<td style="text-align: right; ${totalStyle}">${fmtCount(totals.new_ac)}</td><td style="text-align: right; ${totalStyle}">${fmtAmt(totals.new_amt)}</td>`;
+					};
 					sortGroupKeys(zones, getBestFromZone).forEach(zName => {
 						const zObj = zones[zName];
 						const zExpanded = isSearching || self.allExpanded || self.expandedZones[zName];
@@ -10113,14 +10245,7 @@ class DrishtiDashboard {
 								<td style="text-align: left; padding-left: 14px;"><span style="display: inline-block; width: 16px;">${zExpanded ? "▼" : "▶"}</span> ${zName} (${zObj.totals.staff_cnt} Staff)</td>
 								<td>-</td>
 								<td>Zone Total</td>
-								<td style="text-align: right;">-</td>
-								<td style="text-align: right;">-</td>
-								<td style="text-align: right;">-</td>
-								<td style="text-align: right;">-</td>
-								<td style="text-align: right;">-</td>
-								<td style="text-align: right;">-</td>
-								<td style="text-align: right;">-</td>
-								<td style="text-align: right; background: rgba(2, 132, 199, 0.1); font-weight: 800;">${fmtCount(zObj.totals.new_ac)} / ${fmtAmt(zObj.totals.new_amt)}</td>
+								${renderGroupNewAcCells(zObj.totals, "background: rgba(2, 132, 199, 0.1); font-weight: 800;")}
 								
 								<td style="text-align: right;">${fmtAmt(zObj.totals.dd_dmd)}</td>
 								<td style="text-align: right;">${fmtAmt(zObj.totals.dd_col)}</td>
@@ -10154,14 +10279,7 @@ class DrishtiDashboard {
 										<td style="text-align: left; padding-left: 28px;"><span style="display: inline-block; width: 16px;">${regExpanded ? "▼" : "▶"}</span> ${regName} (${regObj.totals.staff_cnt} Staff)</td>
 										<td>-</td>
 										<td>Region Total</td>
-										<td style="text-align: right;">-</td>
-										<td style="text-align: right;">-</td>
-										<td style="text-align: right;">-</td>
-										<td style="text-align: right;">-</td>
-										<td style="text-align: right;">-</td>
-										<td style="text-align: right;">-</td>
-										<td style="text-align: right;">-</td>
-										<td style="text-align: right; font-weight: 700;">${fmtCount(regObj.totals.new_ac)} / ${fmtAmt(regObj.totals.new_amt)}</td>
+										${renderGroupNewAcCells(regObj.totals, "font-weight: 700;")}
 										
 										<td style="text-align: right;">${fmtAmt(regObj.totals.dd_dmd)}</td>
 										<td style="text-align: right;">${fmtAmt(regObj.totals.dd_col)}</td>
@@ -10195,14 +10313,7 @@ class DrishtiDashboard {
 												<td style="text-align: left; padding-left: 42px;"><span style="display: inline-block; width: 16px;">${distExpanded ? "▼" : "▶"}</span> 🏛️ ${distName} District (${distObj.totals.staff_cnt} Staff)</td>
 												<td>-</td>
 												<td>District Total</td>
-												<td style="text-align: right;">-</td>
-												<td style="text-align: right;">-</td>
-												<td style="text-align: right;">-</td>
-												<td style="text-align: right;">-</td>
-												<td style="text-align: right;">-</td>
-												<td style="text-align: right;">-</td>
-												<td style="text-align: right;">-</td>
-												<td style="text-align: right; font-weight: 600;">${fmtCount(distObj.totals.new_ac)} / ${fmtAmt(distObj.totals.new_amt)}</td>
+												${renderGroupNewAcCells(distObj.totals, "font-weight: 600;")}
 												
 												<td style="text-align: right;">${fmtAmt(distObj.totals.dd_dmd)}</td>
 												<td style="text-align: right;">${fmtAmt(distObj.totals.dd_col)}</td>
@@ -10236,14 +10347,7 @@ class DrishtiDashboard {
 														<td style="text-align: left; padding-left: 56px;"><span style="display: inline-block; width: 16px;">${brExpanded ? "▼" : "▶"}</span> 📍 ${brName} <span style="font-size: 11px; color: #64748b; font-weight: 500;">(SOL: ${brObj.sol_id || 'N/A'})</span></td>
 														<td>-</td>
 														<td>Branch Total</td>
-														<td style="text-align: right;">-</td>
-														<td style="text-align: right;">-</td>
-														<td style="text-align: right;">-</td>
-														<td style="text-align: right;">-</td>
-														<td style="text-align: right;">-</td>
-														<td style="text-align: right;">-</td>
-														<td style="text-align: right;">-</td>
-														<td style="text-align: right; font-weight: 600;">${fmtCount(brObj.totals.new_ac)} / ${fmtAmt(brObj.totals.new_amt)}</td>
+														${renderGroupNewAcCells(brObj.totals, "font-weight: 600;")}
 														
 														<td style="text-align: right;">${fmtAmt(brObj.totals.dd_dmd)}</td>
 														<td style="text-align: right;">${fmtAmt(brObj.totals.dd_col)}</td>
@@ -10273,51 +10377,7 @@ class DrishtiDashboard {
 														dObj.staff.sort((a, b) => self.compareStaffBySearch(a, b, searchQuery));
 														
 														dObj.staff.forEach(st => {
-															const statusColor = (st.status || "Active").toLowerCase() === "active" ? "#16a34a" : "#dc2626";
-															const statusBg = (st.status || "Active").toLowerCase() === "active" ? "#dcfce7" : "#fee2e2";
-															const rowKey = frappe.utils.escape_html(`${st.auth_id || ""}_${st.employee_name || ""}_${st.branch || ""}`);
-															const isChecked = !!self.selectedStaffRows[rowKey];
-															html += `
-																<tr class="mis-sp-staff-row" style="background: ${isChecked ? "#fef08a" : "white"};">
-																	<td style="text-align: center; vertical-align: middle;">
-																		<input type="checkbox" class="mis-sp-row-check" data-row-key="${rowKey}" ${isChecked ? "checked" : ""} style="cursor: pointer; width: 14px; height: 14px;" />
-																	</td>
-																	<td style="text-align: left; padding-left: 70px; font-weight: 500;">
-																		<span style="color: #0f172a; font-weight: 600;">${st.employee_name}</span>
-																		<span style="display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 4px; font-size: 10px; font-weight: 700; color: ${statusColor}; background: ${statusBg};">${st.status || "Active"}</span>
-																	</td>
-																	<td style="font-family: monospace; color: #475569;">${self.formatEmpId(st.auth_id)}</td>
-																	<td style="color: #475569; font-weight: 500;">${st.designation}</td>
-																	
-																	<td style="text-align: right;">${st.dd_ac ? `${st.dd_ac} / ${fmtAmt(st.dd_amt)}` : "-"}</td>
-																	<td style="text-align: right;">${st.smbg_ac ? `${st.smbg_ac} / ${fmtAmt(st.smbg_amt)}` : "-"}</td>
-																	<td style="text-align: right;">${st.rd_ac ? `${st.rd_ac} / ${fmtAmt(st.rd_amt)}` : "-"}</td>
-																	<td style="text-align: right;">${st.fd_ac ? `${st.fd_ac} / ${fmtAmt(st.fd_amt)}` : "-"}</td>
-																	<td style="text-align: right;">${st.fd_6m_ac ? `${st.fd_6m_ac} / ${fmtAmt(st.fd_6m_amt)}` : "-"}</td>
-																	<td style="text-align: right;">${st.dam_ac ? `${st.dam_ac} / ${fmtAmt(st.dam_amt)}` : "-"}</td>
-																	<td style="text-align: right;">${st.mis_ac ? `${st.mis_ac} / ${fmtAmt(st.mis_amt)}` : "-"}</td>
-																	<td style="text-align: right; font-weight: 700; color: #0284c7;">${st.total_ac ? `${st.total_ac} / ${fmtAmt(st.total_amt)}` : "-"}</td>
-																	
-																	<td style="text-align: right;">${fmtAmt(st.dd_demand)}</td>
-																	<td style="text-align: right;">${fmtAmt(st.dd_collection)}</td>
-																	
-																	<td style="text-align: right;">${fmtAmt(st.rd_demand)}</td>
-																	<td style="text-align: right;">${fmtAmt(st.rd_collection)}</td>
-																	
-																	<td style="text-align: right;">${fmtAmt(st.smbg_demand)}</td>
-																	<td style="text-align: right;">${fmtAmt(st.smbg_collection)}</td>
-																	
-																	<td style="text-align: right;">${fmtAmt(st.total_demand)}</td>
-																	<td style="text-align: right;">${fmtAmt(st.total_collection)}</td>
-																	<td style="text-align: right;">${fmtPct(st.total_collection, st.total_demand)}</td>
-																	
-																	<td style="text-align: right;">${fmtCount(st.casa_sa)}</td>
-																	<td style="text-align: right;">${fmtCount(st.casa_ca)}</td>
-																	<td style="text-align: right;">${fmtCount(st.casa_tasc)}</td>
-																	<td style="text-align: right;">${fmtCount(st.casa_ac)}</td>
-																	<td style="text-align: right;">${fmtAmt(st.casa_inc_mab)}</td>
-																</tr>
-															`;
+															html += renderStaffRow(st);
 														});
 
 														html += `
@@ -10326,15 +10386,7 @@ class DrishtiDashboard {
 																<td style="text-align: left; padding-left: 70px; font-style: italic;">${desigName} Total (${dObj.totals.staff_cnt})</td>
 																<td>-</td>
 																<td>${desigName} Total</td>
-
-																<td style="text-align: right;">-</td>
-																<td style="text-align: right;">-</td>
-																<td style="text-align: right;">-</td>
-																<td style="text-align: right;">-</td>
-																<td style="text-align: right;">-</td>
-																<td style="text-align: right;">-</td>
-																<td style="text-align: right;">-</td>
-																<td style="text-align: right; font-weight: 700; color: #0284c7;">${fmtCount(dObj.totals.new_ac)} / ${fmtAmt(dObj.totals.new_amt)}</td>
+																${renderGroupNewAcCells(dObj.totals, "font-weight: 700; color: #0284c7;")}
 																
 																<td style="text-align: right;">${fmtAmt(dObj.totals.dd_dmd)}</td>
 																<td style="text-align: right;">${fmtAmt(dObj.totals.dd_col)}</td>
@@ -10365,14 +10417,31 @@ class DrishtiDashboard {
 							});
 						}
 					});
+					}
 
 					html += `
 								</tbody>
 							</table>
 						</div>
+						${rankFooterHtml}
 					`;
 
 					tableContainer.html(html);
+					const $scrollBox = tableContainer.find("#mis-sp-table-scroll");
+					if (prevScrollTop > 0 && $scrollBox.length) {
+						$scrollBox.scrollTop(prevScrollTop);
+					}
+					if (isRankMode && $scrollBox.length && tableContainer.find("#mis-sp-rank-load-more").length) {
+						$scrollBox.off("scroll.rankMore").on("scroll.rankMore", function () {
+							if (self._rankLoadingMore) return;
+							if (this.scrollTop + this.clientHeight >= this.scrollHeight - 40) {
+								self._rankLoadingMore = true;
+								self.rankLimit = (self.rankLimit || 10) + 10;
+								self.renderMisTable(tableContainer, dashboardInstance);
+								self._rankLoadingMore = false;
+							}
+						});
+					}
 				},
 				renderZoneFilterTags: function (container, dashboardInstance) {
 					const self = this;
@@ -10411,11 +10480,30 @@ class DrishtiDashboard {
 						clearTimeout(self._searchTimer);
 						self._searchTimer = setTimeout(() => {
 							self.searchTerm = val;
+							self.rankLimit = 10;
 							const filtered = self.getFilteredData();
 							container.find("#mis-sp-records-count").text(`${filtered.length} Staff`);
 							self.renderKPI(container.find("#mis-sp-kpi-container"), dashboardInstance);
 							self.renderMisTable(container.find("#mis-sp-table-container"), dashboardInstance);
 						}, 250);
+					});
+
+					container.off("change", "#mis-sp-rank-mode").on("change", "#mis-sp-rank-mode", function () {
+						self.rankMode = this.checked;
+						self.rankLimit = 10;
+						const $label = $(this).closest("label");
+						$label.css({
+							borderColor: self.rankMode ? "#417d81" : "#cbd5e1",
+							background: self.rankMode ? "rgba(65,125,129,0.1)" : "#f8fafc",
+							color: self.rankMode ? "#0f172a" : "#475569"
+						});
+						container.find("#mis-sp-expand-toggle").toggle(!self.rankMode);
+						self.renderMisTable(container.find("#mis-sp-table-container"), dashboardInstance);
+					});
+
+					container.off("click", "#mis-sp-rank-load-more").on("click", "#mis-sp-rank-load-more", function () {
+						self.rankLimit = (self.rankLimit || 10) + 10;
+						self.renderMisTable(container.find("#mis-sp-table-container"), dashboardInstance);
 					});
 
 					container.off("click", "#mis-sp-expand-toggle").on("click", "#mis-sp-expand-toggle", function () {
@@ -10426,6 +10514,7 @@ class DrishtiDashboard {
 
 					container.off("click", "#mis-sp-refetch").on("click", "#mis-sp-refetch", function () {
 						self.tableData = null;
+						self.rankLimit = 10;
 						self.render(container, dashboardInstance, dashboardInstance._misRenderSeq);
 					});
 
@@ -10434,6 +10523,7 @@ class DrishtiDashboard {
 						const idx = self.selectedMisZones.indexOf(z);
 						if (idx > -1) self.selectedMisZones.splice(idx, 1);
 						else self.selectedMisZones.push(z);
+						self.rankLimit = 10;
 						self.renderZoneFilterTags(container, dashboardInstance);
 						self.renderKPI(container.find("#mis-sp-kpi-container"), dashboardInstance);
 						self.renderMisTable(container.find("#mis-sp-table-container"), dashboardInstance);
