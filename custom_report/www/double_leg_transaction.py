@@ -71,8 +71,10 @@ def _build_csv(rows, columns=None, include_header=True):
 				cleaned.append("")
 			elif isinstance(val, Decimal):
 				cleaned.append(format(val, "f"))
-			elif isinstance(val, (date, datetime)):
-				cleaned.append(val.isoformat())
+			elif isinstance(val, datetime):
+				cleaned.append(val.date().strftime("%d-%m-%Y") if val.time() == datetime.min.time() else val.isoformat())
+			elif isinstance(val, date):
+				cleaned.append(val.strftime("%d-%m-%Y"))
 			else:
 				cleaned.append(str(val))
 		writer.writerow(cleaned)
