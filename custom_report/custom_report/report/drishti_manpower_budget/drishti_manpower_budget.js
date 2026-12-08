@@ -21,4 +21,20 @@ frappe.query_reports["Drishti Manpower budget"] = {
 			options: "Sahayog Branch",
 		},
 	],
+
+	formatter: function (value, row, column, data, default_formatter) {
+		value = default_formatter(value, row, column, data);
+		if (column.fieldname === "update_budget") {
+			return `<button class="btn btn-xs btn-primary update-budget-btn" data-branch="${frappe.utils.escape_html(data.name || "")}">Update</button>`;
+		}
+		return value;
+	},
+
+	onload: function (report) {
+		$(report.page.main).off("click", ".update-budget-btn").on("click", ".update-budget-btn", function () {
+			const branch = $(this).data("branch");
+			if (!branch) return;
+			frappe.set_route("Form", "Sahayog Branch", branch);
+		});
+	},
 };
