@@ -56,7 +56,7 @@ def execute(filters=None):
 
 	columns = [
 		{"label": "Branch", "fieldname": "branch", "fieldtype": "Data", "width": 180},
-		{"label": "Name", "fieldname": "name", "fieldtype": "Link", "options": "Sahayog Branch", "width": 120},
+		{"label": "Name", "fieldname": "name", "fieldtype": "Link", "options": "Sahayog Branch", "width": 120, "hidden": 1},
 		{"label": "SOL ID", "fieldname": "sol_id", "fieldtype": "Data", "width": 90},
 		{"label": "Zone", "fieldname": "zone", "fieldtype": "Data", "width": 120},
 	]
