@@ -112,4 +112,13 @@ def execute(filters=None):
 	for col in columns:
 		col.pop("_designation", None)
 
+	columns.append({
+		"label": "Update BUDGET",
+		"fieldname": "update_budget",
+		"fieldtype": "Button",
+		"width": 120,
+	})
+	for row in data:
+		row["update_budget"] = "Update"
+
 	return columns, data
