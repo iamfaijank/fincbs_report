@@ -13,12 +13,14 @@
   {
    "fieldname": "designation",
    "fieldtype": "Link",
+   "in_list_view": 1,
    "label": "Designation",
    "options": "Designation"
   },
   {
    "fieldname": "staff_budget",
    "fieldtype": "Data",
+   "in_list_view": 1,
    "label": "Staff Budget"
   }
  ],
@@ -26,7 +28,7 @@
  "index_web_pages_for_search": 1,
  "istable": 1,
  "links": [],
- "modified": "2026-12-08 13:55:57.704539",
+ "modified": "2026-12-08 13:58:24.944604",
  "modified_by": "Administrator",
  "module": "custom_report",
  "name": "Budgeted Staff",
