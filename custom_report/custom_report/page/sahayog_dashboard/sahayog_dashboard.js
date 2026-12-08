@@ -8564,10 +8564,15 @@ class DrishtiDashboard {
 									schMonthly = m;
 								}
 							}
-							let schYealdYearly = null;
+														let schYealdYearly = null;
 							let schYealdMonthly = null;
 							let bsYearlyDenom = null;
 							let bsMonthlyDenom = null;
+							let plBsSubMap = {};
+							const getSubSerial = (name) => {
+								const m = String(name || "").trim().match(/^(\d+)/);
+								return m ? m[1] : "";
+							};
 							if (sch.schedule_number === 13 || sch.schedule_number === 15) {
 								// Yearly yeald = PL Amount / BS Schedule (13 -> Schedule 9, 15 -> Schedule 3)
 								const plBsRows = self.plBsData || [];
@@ -8575,6 +8580,15 @@ class DrishtiDashboard {
 								const plBsRow = plBsRows.find((x) => x.schedule_number === plBsNum) || plBsRows.find((x) => String(x.schedule_name || "").toLowerCase().includes(plBsNum === 3 ? "deposit" : "loan"));
 								bsYearlyDenom = plBsRow ? Number(plBsRow.yearly_avg_balance) : null;
 								bsMonthlyDenom = plBsRow ? Number(plBsRow.avg_balance) : null;
+								(plBsRow && plBsRow.sub_schedules || []).forEach((bsSub) => {
+									const serial = getSubSerial(bsSub.sub_schedule);
+									if (serial && !plBsSubMap[serial]) {
+										plBsSubMap[serial] = {
+											avg_balance: Number(bsSub.avg_balance) || 0,
+											yearly_avg_balance: Number(bsSub.yearly_avg_balance) || 0,
+										};
+									}
+								});
 								const plYearlyAmt = (Number(sch.total_balance) || 0) + tpYearly;
 								const plMonthlyAmt = (Number(sch.monthly_balance) || 0) + tpMonthly;
 								if (bsYearlyDenom) schYealdYearly = plYearlyAmt / bsYearlyDenom;
@@ -8582,7 +8596,7 @@ class DrishtiDashboard {
 								schTotal = plYearlyAmt;
 								schMonthly = plMonthlyAmt;
 							}
-							const collapsed = !self.plCollapsed || self.plCollapsed[sch.schedule_number] !== false;
+const collapsed = !self.plCollapsed || self.plCollapsed[sch.schedule_number] !== false;
 							incomeOverExp += schTotal;
 							monthlyIncomeOverExp += schMonthly;
 							html += `
@@ -8631,17 +8645,22 @@ class DrishtiDashboard {
 								const subKey = (sub.sub_schedule || "").trim().toLowerCase();
 								const subCv = combVals[subKey];
 								// Yearly = combined (prev full month + this month), Monthly = this month's own value
-								const subTotal = subCv ? subCv.combined : sub.total_balance;
+																const subTotal = subCv ? subCv.combined : sub.total_balance;
 								const subMonthly = subCv ? subCv.month : sub.monthly_balance;
+								const subSerial = (String(sub.sub_schedule || "").trim().match(/^(\d+)/) || [])[1] || "";
+								const matchedBsSub = (sch.schedule_number === 13 || sch.schedule_number === 15) ? (plBsSubMap[subSerial] || null) : null;
+								const subBsYearlyDenom = matchedBsSub ? matchedBsSub.yearly_avg_balance : bsYearlyDenom;
+								const subBsMonthlyDenom = matchedBsSub ? matchedBsSub.avg_balance : bsMonthlyDenom;
+								const subYealdYearly = (sch.schedule_number === 13 || sch.schedule_number === 15) && subBsYearlyDenom ? subTotal / subBsYearlyDenom : null;
 								let subYealdMonthly = null;
-								if ((sch.schedule_number === 13 || sch.schedule_number === 15) && bsMonthlyDenom) {
-									subYealdMonthly = (Number(subMonthly) / bsMonthlyDenom) * 12 / fyMonths;
+								if ((sch.schedule_number === 13 || sch.schedule_number === 15) && subBsMonthlyDenom) {
+									subYealdMonthly = (Number(subMonthly) / subBsMonthlyDenom) * 12 / fyMonths;
 								}
 								html += `
 									<tr class="pl-sub-row" data-sch="${sch.schedule_number}" style="${collapsed ? "display: none; " : ""}">
 										<td style="padding: 7px 12px 7px 28px; border-bottom: 1px solid #f1f5f9; font-size: 12px; color: #334155;">${sub.sub_schedule}</td>
 										<td style="padding: 7px 12px; border-bottom: 1px solid #f1f5f9; font-size: 12px; color: #334155; text-align: right;">${fmt(subTotal)}</td>
-										<td style="padding: 7px 12px; border-bottom: 1px solid #f1f5f9; font-size: 12px; color: #334155; text-align: right;" class="yeald-col">${fmt(subTotal)}</td>
+										<td style="padding: 7px 12px; border-bottom: 1px solid #f1f5f9; font-size: 12px; color: #334155; text-align: right;" class="yeald-col">${subYealdYearly != null ? fmt(subYealdYearly) : (schYealdYearly != null ? fmt(schYealdYearly) : "-")}</td>
 										<td style="padding: 7px 12px; border-bottom: 1px solid #f1f5f9; font-size: 12px; color: #334155; text-align: right;">${fmt(subMonthly)}</td>
 										<td style="padding: 7px 12px; border-bottom: 1px solid #f1f5f9; font-size: 12px; color: #334155; text-align: right;" class="yeald-col">${subYealdMonthly != null ? fmt(subYealdMonthly) : (schYealdMonthly != null ? fmt(schYealdMonthly) : "-")}</td>
 									</tr>`;
