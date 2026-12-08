@@ -185,18 +185,26 @@ def get_branch_profile_data(sol_id: str):
                 "parenttype": "Sahayog Branch",
                 "parentfield": "budgeted_staff",
             },
-            fields=["staff_budget"],
+            fields=["designation", "staff_budget"],
+            order_by="idx asc",
         )
         if branch_name
         else []
     )
     total_budgeted_staff = 0
+    budgeted_staff_details = []
     for row in budget_rows:
         try:
-            total_budgeted_staff += int(float(row.get("staff_budget") or 0))
+            count = int(float(row.get("staff_budget") or 0))
         except (TypeError, ValueError):
-            pass
+            count = 0
+        total_budgeted_staff += count
+        budgeted_staff_details.append({
+            "designation": row.get("designation") or "",
+            "staff_budget": count,
+        })
     profile_data["total_no_of_budgeted_staff"] = total_budgeted_staff
+    profile_data["budgeted_staff_details"] = budgeted_staff_details
 
     frappe.cache().set_value(cache_key, profile_data, expires_in_sec=1800)
     return profile_data
