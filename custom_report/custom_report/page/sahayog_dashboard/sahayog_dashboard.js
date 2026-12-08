@@ -8377,6 +8377,23 @@ class DrishtiDashboard {
 							<button type="button" id="pl-record-file" style="background: #b91c1c; color: #fff; border: none; padding: 4px 10px; font-size: 12px; font-weight: 600; border-radius: 4px; cursor: pointer; white-space: nowrap;">Insert New Record</button>
 						</div>
 						<div id="mis-zone-filter-row" style="display: none; margin-bottom: 10px;"></div>
+						<div style="font-size: 14px; font-weight: 700; color: #0d1b2a; margin: 6px 0 8px; font-family: 'Inter', sans-serif;">Balance Sheet</div>
+						<table class="mis-hover-table" style="width: 100%; border-collapse: separate; border-spacing: 0; border: 1px solid #e2e8f0; border-radius: 8px; overflow: hidden; background: #fff; font-family: 'Inter', sans-serif; margin-bottom: 16px;">
+							<thead>
+								<tr>
+									<th style="background: #f1f5f9; padding: 10px 12px; border-bottom: 1px solid #cbd5e1; font-weight: 600; font-size: 12px; color: #475569; text-transform: uppercase; letter-spacing: 0.5px; text-align: left;">Deposits</th>
+									<th style="background: #f1f5f9; padding: 10px 12px; border-bottom: 1px solid #cbd5e1; font-weight: 600; font-size: 12px; color: #475569; text-transform: uppercase; letter-spacing: 0.5px; text-align: right; width: 220px;">EOP</th>
+									<th style="background: #f1f5f9; padding: 10px 12px; border-bottom: 1px solid #cbd5e1; font-weight: 600; font-size: 12px; color: #475569; text-transform: uppercase; letter-spacing: 0.5px; text-align: right; width: 140px;">Monthly Average</th>
+									<th style="background: #f1f5f9; padding: 10px 12px; border-bottom: 1px solid #cbd5e1; font-weight: 600; font-size: 12px; color: #475569; text-transform: uppercase; letter-spacing: 0.5px; text-align: right; width: 140px;">Yearly Average</th>
+								</tr>
+							</thead>
+							<tbody id="pl-bs-summary-body">${skeletonRows}</tbody>
+						</table>
+						<div style="font-size: 14px; font-weight: 700; color: #0d1b2a; margin: 6px 0 8px; font-family: 'Inter', sans-serif;">Profit and Loss Report</div>
+						<div style="display: flex; gap: 8px; align-items: center; margin-bottom: 10px; flex-wrap: wrap;">
+							<div style="display: flex; align-items: center; gap: 8px; background: #417d81; color: #fff; padding: 5px 14px; border-radius: 6px; font-family: 'Inter', sans-serif; font-size: 12px; font-weight: 700; white-space: nowrap;"><span>Transfer Pricing Interest Monthly :</span><span id="pl-interest-val">${self.plTransferInterest != null ? dashboardInstance.formatCurrency(self.plTransferInterest) : "0.00"}</span></div>
+							<div style="display: flex; align-items: center; gap: 8px; background: #417d81; color: #fff; padding: 5px 14px; border-radius: 6px; font-family: 'Inter', sans-serif; font-size: 12px; font-weight: 700; white-space: nowrap;"><span>Transfer Pricing Interest Yearly :</span><span id="pl-interest-yearly-val">${self.plTransferInterestYearly != null ? dashboardInstance.formatCurrency(self.plTransferInterestYearly) : "0.00"}</span></div>
+						</div>
 						<table class="mis-hover-table" style="width: 100%; border-collapse: separate; border-spacing: 0; border: 1px solid #e2e8f0; border-radius: 8px; overflow: hidden; background: #fff; font-family: 'Inter', sans-serif;">
 							<thead>
 								<tr>
@@ -8522,6 +8539,38 @@ class DrishtiDashboard {
 						});
 					};
 					const renderRows = function () {
+						const fmt = (n) => { const v = Number(n) || 0; return Math.abs(v).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
+						const fmtPlInt = (v) => (v != null && !isNaN(Number(v))) ? dashboardInstance.formatCurrency(Number(v)) : "0.00";
+						container.find("#pl-interest-val").text(fmtPlInt(self.plTransferInterest));
+						container.find("#pl-interest-yearly-val").text(fmtPlInt(self.plTransferInterestYearly));
+						const bsTbody = container.find("#pl-bs-summary-body");
+						if (bsTbody.length) {
+							const bsRows = Array.isArray(self.plBsData) ? self.plBsData : [];
+							if (!bsRows.length) {
+								bsTbody.html('<tr><td colspan="4" style="padding: 20px 12px; text-align: center; font-size: 13px; color: #64748b;">No data</td></tr>');
+							} else {
+								let bhtml = "";
+								bsRows.forEach((sch) => {
+									bhtml += `
+										<tr>
+											<td style="padding: 9px 12px; background: #f8fafc; border-bottom: 1px solid #e2e8f0; font-weight: 700; font-size: 12px; color: #1b263b;">${sch.schedule || ""}</td>
+											<td style="padding: 9px 12px; background: #f8fafc; border-bottom: 1px solid #e2e8f0; font-weight: 700; font-size: 12px; color: #1b263b; text-align: right;">${fmt(sch.total_balance)}</td>
+											<td style="padding: 9px 12px; background: #f8fafc; border-bottom: 1px solid #e2e8f0; font-weight: 700; font-size: 12px; color: #1b263b; text-align: right;">${fmt(sch.avg_balance)}</td>
+											<td style="padding: 9px 12px; background: #f8fafc; border-bottom: 1px solid #e2e8f0; font-weight: 700; font-size: 12px; color: #1b263b; text-align: right;">${fmt(sch.yearly_avg_balance)}</td>
+										</tr>`;
+									(sch.sub_schedules || []).forEach((sub) => {
+										bhtml += `
+											<tr>
+												<td style="padding: 7px 12px 7px 28px; border-bottom: 1px solid #f1f5f9; font-size: 12px; color: #334155;">${sub.sub_schedule || "-"}</td>
+												<td style="padding: 7px 12px; border-bottom: 1px solid #f1f5f9; font-size: 12px; color: #334155; text-align: right;">${fmt(sub.total_balance)}</td>
+												<td style="padding: 7px 12px; border-bottom: 1px solid #f1f5f9; font-size: 12px; color: #334155; text-align: right;">${fmt(sub.avg_balance)}</td>
+												<td style="padding: 7px 12px; border-bottom: 1px solid #f1f5f9; font-size: 12px; color: #334155; text-align: right;">${fmt(sub.yearly_avg_balance)}</td>
+											</tr>`;
+									});
+								});
+								bsTbody.html(bhtml);
+							}
+						}
 						let html = "";
 						let incomeOverExp = 0;
 						let monthlyIncomeOverExp = 0;
@@ -9177,10 +9226,7 @@ const collapsed = !self.plCollapsed || self.plCollapsed[sch.schedule_number] !==
 							const active = self.selectedMisZones && self.selectedMisZones.includes(zone);
 							html += `<button class="bs-zone-filter-tag ${active ? "active" : ""}" data-zone="${zone}" style="padding: 4px 12px; font-size: 12px; font-weight: 600; border: 1px solid #cbd5e1; border-radius: 9999px; background: ${active ? "#417d81" : "#fff"}; color: ${active ? "#fff" : "#475569"}; cursor: pointer; transition: all 0.2s;">${zone}</button>`;
 						});
-						html += `<div style="margin-left: auto; display: flex; flex-direction: column; gap: 6px; align-items: flex-end;">
-							<div style="display: flex; align-items: center; gap: 8px; background: #417d81; color: #fff; padding: 5px 14px; border-radius: 6px; font-family: 'Inter', sans-serif; font-size: 12px; font-weight: 700; white-space: nowrap;"><span>Transfer Pricing Interest Monthly :</span><span id="bs-interest-val">${self.interestDisplay || "0.00"}</span></div>
-							<div style="display: flex; align-items: center; gap: 8px; background: #417d81; color: #fff; padding: 5px 14px; border-radius: 6px; font-family: 'Inter', sans-serif; font-size: 12px; font-weight: 700; white-space: nowrap;"><span>Transfer Pricing Interest Yearly :</span><span id="bs-interest-yearly-val">${self.yearlyInterestDisplay || "0.00"}</span></div>
-						</div>`;
+
 						const $row = container.find("#bs-zone-filter-row");
 						$row.html(html).css("display", "flex").css({ "align-items": "center", "gap": "8px", "flex-wrap": "wrap", "margin-bottom": "10px" });
 					});
@@ -9211,6 +9257,7 @@ const collapsed = !self.plCollapsed || self.plCollapsed[sch.schedule_number] !==
 							<button type="button" id="bs-record-file" style="background: #b91c1c; color: #fff; border: none; padding: 4px 10px; font-size: 12px; font-weight: 600; border-radius: 4px; cursor: pointer; white-space: nowrap;">Insert New Record</button>
 						</div>
 						<div id="bs-zone-filter-row" style="display: none; margin-bottom: 10px;"></div>
+						<div style="font-size: 14px; font-weight: 700; color: #0d1b2a; margin: 6px 0 8px; font-family: 'Inter', sans-serif;">Balance Sheet</div>
 						<table class="mis-hover-table" style="width: 100%; border-collapse: separate; border-spacing: 0; border: 1px solid #e2e8f0; border-radius: 8px; overflow: hidden; background: #fff; font-family: 'Inter', sans-serif;">
 							<thead>
 								<tr>
@@ -9222,6 +9269,17 @@ const collapsed = !self.plCollapsed || self.plCollapsed[sch.schedule_number] !==
 							</thead>
 							<tbody id="bs-summary-body">${skeletonRows}</tbody>
 						</table>
+						<div style="font-size: 14px; font-weight: 700; color: #0d1b2a; margin: 18px 0 8px; font-family: 'Inter', sans-serif;">Profit and Loss</div>
+						<table class="mis-hover-table" style="width: 100%; border-collapse: separate; border-spacing: 0; border: 1px solid #e2e8f0; border-radius: 8px; overflow: hidden; background: #fff; font-family: 'Inter', sans-serif;">
+							<thead>
+								<tr>
+									<th style="background: #f1f5f9; padding: 10px 12px; border-bottom: 1px solid #cbd5e1; font-weight: 600; font-size: 12px; color: #475569; text-transform: uppercase; letter-spacing: 0.5px; text-align: left;">Particulars</th>
+									<th style="background: #f1f5f9; padding: 10px 12px; border-bottom: 1px solid #cbd5e1; font-weight: 600; font-size: 12px; color: #475569; text-transform: uppercase; letter-spacing: 0.5px; text-align: right;">Yearly Amount</th>
+									<th style="background: #f1f5f9; padding: 10px 12px; border-bottom: 1px solid #cbd5e1; font-weight: 600; font-size: 12px; color: #475569; text-transform: uppercase; letter-spacing: 0.5px; text-align: right;">Monthly Amount</th>
+								</tr>
+							</thead>
+							<tbody id="bs-pl-summary-body">${skeletonRows}</tbody>
+						</table>
 					`);
 					if (!document.getElementById("mis-hover-style")) {
 						const st = document.createElement("style");
@@ -9230,6 +9288,40 @@ const collapsed = !self.plCollapsed || self.plCollapsed[sch.schedule_number] !==
 						document.head.appendChild(st);
 					}
 					const tbody = container.find("#bs-summary-body");
+					const plTbody = container.find("#bs-pl-summary-body");
+					const renderPlBelow = function (plData) {
+						const rows = Array.isArray(plData) ? plData : [];
+						if (!rows.length) {
+							plTbody.html('<tr><td colspan="3" style="padding: 20px 12px; text-align: center; font-size: 13px; color: #64748b;">No data</td></tr>');
+							return;
+						}
+						let html = "";
+						rows.forEach((sch) => {
+							html += `
+								<tr>
+									<td style="padding: 9px 12px; background: #f8fafc; border-bottom: 1px solid #e2e8f0; font-weight: 700; font-size: 12px; color: #1b263b;">${sch.schedule || ""}</td>
+									<td style="padding: 9px 12px; background: #f8fafc; border-bottom: 1px solid #e2e8f0; font-weight: 700; font-size: 12px; color: #1b263b; text-align: right;">${fmt(sch.total_balance)}</td>
+									<td style="padding: 9px 12px; background: #f8fafc; border-bottom: 1px solid #e2e8f0; font-weight: 700; font-size: 12px; color: #1b263b; text-align: right;">${fmt(sch.monthly_balance)}</td>
+								</tr>`;
+							(sch.sub_schedules || []).forEach((sub) => {
+								html += `
+									<tr>
+										<td style="padding: 7px 12px 7px 28px; border-bottom: 1px solid #f1f5f9; font-size: 12px; color: #334155;">${sub.sub_schedule || "-"}</td>
+										<td style="padding: 7px 12px; border-bottom: 1px solid #f1f5f9; font-size: 12px; color: #334155; text-align: right;">${fmt(sub.total_balance)}</td>
+										<td style="padding: 7px 12px; border-bottom: 1px solid #f1f5f9; font-size: 12px; color: #334155; text-align: right;">${fmt(sub.monthly_balance)}</td>
+									</tr>`;
+							});
+						});
+						plTbody.html(html);
+					};
+					const loadPlBelow = function () {
+						frappe.call({
+							method: "custom_report.custom_report.doctype.profit_and_loss_report.profit_and_loss_report.get_pl_summary",
+							args: { report_date: dateVal, sol_id: solVal, zones: zonesVal },
+							callback: function (r) { renderPlBelow((r && r.message) || []); },
+							error: function () { plTbody.html('<tr><td colspan="3" style="padding: 20px 12px; text-align: center; font-size: 13px; color: #dc2626;">Failed to load data</td></tr>'); }
+						});
+					};
 					const rawBsSearch = function () {
 						return (self.bsSearchRaw != null ? self.bsSearchRaw : (self.bsSearch || "")) || "";
 					};
@@ -9270,6 +9362,7 @@ const collapsed = !self.plCollapsed || self.plCollapsed[sch.schedule_number] !==
 							if ($yval.length) $yval.text(self.yearlyInterestDisplay);
 							renderRows();
 							applyBsSearchLabel();
+							loadPlBelow();
 							return;
 						}
 						tbody.html(skeletonRows);
@@ -9314,14 +9407,48 @@ const collapsed = !self.plCollapsed || self.plCollapsed[sch.schedule_number] !==
 								};
 								renderRows();
 								applyBsSearchLabel();
+								loadPlBelow();
 							},
 							error: function () {
 								tbody.html(`<tr><td colspan="4" style="padding: 40px 12px; text-align: center; font-size: 13px; color: #dc2626;">Failed to load data</td></tr>`);
+								plTbody.html(`<tr><td colspan="3" style="padding: 20px 12px; text-align: center; font-size: 13px; color: #dc2626;">Failed to load data</td></tr>`);
 								applyBsSearchLabel();
 							},
 						});
 					};
 					const renderRows = function () {
+						const fmt = (n) => { const v = Number(n) || 0; return Math.abs(v).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
+						const fmtPlInt = (v) => (v != null && !isNaN(Number(v))) ? dashboardInstance.formatCurrency(Number(v)) : "0.00";
+						container.find("#pl-interest-val").text(fmtPlInt(self.plTransferInterest));
+						container.find("#pl-interest-yearly-val").text(fmtPlInt(self.plTransferInterestYearly));
+						const bsTbody = container.find("#pl-bs-summary-body");
+						if (bsTbody.length) {
+							const bsRows = Array.isArray(self.plBsData) ? self.plBsData : [];
+							if (!bsRows.length) {
+								bsTbody.html('<tr><td colspan="4" style="padding: 20px 12px; text-align: center; font-size: 13px; color: #64748b;">No data</td></tr>');
+							} else {
+								let bhtml = "";
+								bsRows.forEach((sch) => {
+									bhtml += `
+										<tr>
+											<td style="padding: 9px 12px; background: #f8fafc; border-bottom: 1px solid #e2e8f0; font-weight: 700; font-size: 12px; color: #1b263b;">${sch.schedule || ""}</td>
+											<td style="padding: 9px 12px; background: #f8fafc; border-bottom: 1px solid #e2e8f0; font-weight: 700; font-size: 12px; color: #1b263b; text-align: right;">${fmt(sch.total_balance)}</td>
+											<td style="padding: 9px 12px; background: #f8fafc; border-bottom: 1px solid #e2e8f0; font-weight: 700; font-size: 12px; color: #1b263b; text-align: right;">${fmt(sch.avg_balance)}</td>
+											<td style="padding: 9px 12px; background: #f8fafc; border-bottom: 1px solid #e2e8f0; font-weight: 700; font-size: 12px; color: #1b263b; text-align: right;">${fmt(sch.yearly_avg_balance)}</td>
+										</tr>`;
+									(sch.sub_schedules || []).forEach((sub) => {
+										bhtml += `
+											<tr>
+												<td style="padding: 7px 12px 7px 28px; border-bottom: 1px solid #f1f5f9; font-size: 12px; color: #334155;">${sub.sub_schedule || "-"}</td>
+												<td style="padding: 7px 12px; border-bottom: 1px solid #f1f5f9; font-size: 12px; color: #334155; text-align: right;">${fmt(sub.total_balance)}</td>
+												<td style="padding: 7px 12px; border-bottom: 1px solid #f1f5f9; font-size: 12px; color: #334155; text-align: right;">${fmt(sub.avg_balance)}</td>
+												<td style="padding: 7px 12px; border-bottom: 1px solid #f1f5f9; font-size: 12px; color: #334155; text-align: right;">${fmt(sub.yearly_avg_balance)}</td>
+											</tr>`;
+									});
+								});
+								bsTbody.html(bhtml);
+							}
+						}
 						let html = "";
 					(self.bsData || []).forEach((sch) => {
 						const collapsed = !self.bsCollapsed || self.bsCollapsed[sch.schedule_number] !== false;
