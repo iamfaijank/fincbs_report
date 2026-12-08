@@ -122,3 +122,58 @@ def execute(filters=None):
 		row["update_budget"] = "Update"
 
 	return columns, data
+
+
+@frappe.whitelist()
+def get_branch_budgeted_staff(branch):
+	if not branch:
+		frappe.throw("Branch is required")
+
+	doc = frappe.get_doc("Sahayog Branch", branch)
+	rows = []
+	for row in doc.get("budgeted_staff") or []:
+		rows.append({
+			"designation": row.designation or "",
+			"staff_budget": row.staff_budget or 0,
+		})
+	return {
+		"name": doc.name,
+		"branch": doc.branch,
+		"sol_id": doc.sol_id,
+		"budgeted_staff": rows,
+	}
+
+
+@frappe.whitelist()
+def update_branch_budgeted_staff(branch, budgeted_staff):
+	if not branch:
+		frappe.throw("Branch is required")
+
+	if isinstance(budgeted_staff, str):
+		budgeted_staff = frappe.parse_json(budgeted_staff)
+
+	doc = frappe.get_doc("Sahayog Branch", branch)
+	existing = { (row.designation or "").strip(): row for row in (doc.get("budgeted_staff") or []) }
+
+	# update existing rows; keep others unchanged
+	for item in budgeted_staff or []:
+		designation = (item.get("designation") or "").strip()
+		if not designation:
+			continue
+		value = item.get("staff_budget")
+		try:
+			value = int(float(value)) if value not in (None, "") else 0
+		except (TypeError, ValueError):
+			value = 0
+
+		if designation in existing:
+			existing[designation].staff_budget = value
+		else:
+			doc.append("budgeted_staff", {
+				"designation": designation,
+				"staff_budget": value,
+			})
+
+	doc.save(ignore_permissions=False)
+	frappe.db.commit()
+	return {"status": "success", "name": doc.name}
