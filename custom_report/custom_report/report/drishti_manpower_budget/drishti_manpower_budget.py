@@ -61,6 +61,33 @@ def execute(filters=None):
 		{"label": "Zone", "fieldname": "zone", "fieldtype": "Data", "width": 120},
 	]
 
+	def get_designation_abbr(name):
+		raw = (name or "").strip()
+		if not raw:
+			return ""
+		upper = raw.upper()
+		known = {
+			"BRANCH MANAGER": "BM",
+			"BRANCH OPERATION MANAGER": "BOM",
+			"ASSISTANT BRANCH MANAGER": "ABM",
+			"BLOCK DEVELOPMENT OFFICER": "BDO",
+			"BUSINESS DEVELOPMENT EXECUTIVE": "BDE",
+			"RELATIONSHIP OFFICER": "RO",
+			"ZONAL OFFICER": "ZO",
+			"CLUSTER HEAD": "CH",
+			"AREA MANAGER": "AM",
+			"REGIONAL MANAGER": "RM",
+			"CHIEF MANAGER": "CM",
+			"BRANCH CREDIT MANAGER": "BCM",
+			"CUSTOMER SERVICE OFFICER": "CSO",
+		}
+		if known.get(upper):
+			return known[upper]
+		parts = [p for p in raw.replace("/", " ").replace("-", " ").split() if p]
+		if len(parts) == 1:
+			return parts[0][:3].upper()
+		return "".join(p[0] for p in parts).upper()[:6]
+
 	used_fieldnames = {c["fieldname"] for c in columns}
 	for designation in designations:
 		fieldname = frappe.scrub(designation) or "designation"
@@ -72,7 +99,7 @@ def execute(filters=None):
 		used_fieldnames.add(fieldname)
 		columns.append(
 			{
-				"label": designation,
+				"label": get_designation_abbr(designation) or designation,
 				"fieldname": fieldname,
 				"fieldtype": "Int",
 				"width": 120,
