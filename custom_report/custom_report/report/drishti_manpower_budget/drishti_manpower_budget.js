@@ -39,6 +39,31 @@ frappe.query_reports["Drishti Manpower budget"] = {
 	},
 };
 
+function getDesignationAbbr(name) {
+	const raw = String(name || "").trim();
+	if (!raw) return "";
+	const upper = raw.toUpperCase();
+	const known = {
+		"BRANCH MANAGER": "BM",
+		"BRANCH OPERATION MANAGER": "BOM",
+		"ASSISTANT BRANCH MANAGER": "ABM",
+		"BLOCK DEVELOPMENT OFFICER": "BDO",
+		"BUSINESS DEVELOPMENT EXECUTIVE": "BDE",
+		"RELATIONSHIP OFFICER": "RO",
+		"ZONAL OFFICER": "ZO",
+		"CLUSTER HEAD": "CH",
+		"AREA MANAGER": "AM",
+		"REGIONAL MANAGER": "RM",
+		"CHIEF MANAGER": "CM",
+		"BRANCH CREDIT MANAGER": "BCM",
+		"CUSTOMER SERVICE OFFICER": "CSO",
+	};
+	if (known[upper]) return known[upper];
+	const parts = raw.split(/[\s\/-]+/).filter(Boolean);
+	if (parts.length === 1) return parts[0].slice(0, 3).toUpperCase();
+	return parts.map((p) => p[0]).join("").toUpperCase().slice(0, 6);
+}
+
 function openBudgetDialog(branch, report) {
 	frappe.call({
 		method: "custom_report.custom_report.report.drishti_manpower_budget.drishti_manpower_budget.get_branch_budgeted_staff",
@@ -56,7 +81,7 @@ function openBudgetDialog(branch, report) {
 					<table class="table table-bordered table-sm" style="margin-bottom:0;">
 						<thead>
 							<tr>
-								${rows.map((row) => `<th style="white-space:nowrap;">${esc(row.designation || "")}</th>`).join("")}
+								${rows.map((row) => `<th style="white-space:nowrap;" title="${esc(row.designation || "")}">${esc(getDesignationAbbr(row.designation) || row.designation || "")}</th>`).join("")}
 							</tr>
 						</thead>
 						<tbody>
