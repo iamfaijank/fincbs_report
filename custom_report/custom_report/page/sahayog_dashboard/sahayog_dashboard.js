@@ -8549,18 +8549,20 @@ class DrishtiDashboard {
 							if (!bsRows.length) {
 								bsTbody.html('<tr><td colspan="4" style="padding: 20px 12px; text-align: center; font-size: 13px; color: #64748b;">No data</td></tr>');
 							} else {
+								self.plBsCollapsed = self.plBsCollapsed || {};
 								let bhtml = "";
 								bsRows.forEach((sch) => {
+									const collapsed = self.plBsCollapsed[sch.schedule_number] !== false;
 									bhtml += `
-										<tr>
-											<td style="padding: 9px 12px; background: #f8fafc; border-bottom: 1px solid #e2e8f0; font-weight: 700; font-size: 12px; color: #1b263b;">${sch.schedule || ""}</td>
+										<tr class="pl-bs-sch-row" data-sch="${sch.schedule_number}" style="cursor: pointer;">
+											<td style="padding: 9px 12px; background: #f8fafc; border-bottom: 1px solid #e2e8f0; font-weight: 700; font-size: 12px; color: #1b263b;"><span class="sch-caret" style="display: inline-block; width: 14px;">${collapsed ? "▸" : "▾"}</span>${sch.schedule || ""}</td>
 											<td style="padding: 9px 12px; background: #f8fafc; border-bottom: 1px solid #e2e8f0; font-weight: 700; font-size: 12px; color: #1b263b; text-align: right;">${fmt(sch.total_balance)}</td>
 											<td style="padding: 9px 12px; background: #f8fafc; border-bottom: 1px solid #e2e8f0; font-weight: 700; font-size: 12px; color: #1b263b; text-align: right;">${fmt(sch.avg_balance)}</td>
 											<td style="padding: 9px 12px; background: #f8fafc; border-bottom: 1px solid #e2e8f0; font-weight: 700; font-size: 12px; color: #1b263b; text-align: right;">${fmt(sch.yearly_avg_balance)}</td>
 										</tr>`;
 									(sch.sub_schedules || []).forEach((sub) => {
 										bhtml += `
-											<tr>
+											<tr class="pl-bs-sub-row" data-sch="${sch.schedule_number}" style="${collapsed ? "display: none; " : ""}">
 												<td style="padding: 7px 12px 7px 28px; border-bottom: 1px solid #f1f5f9; font-size: 12px; color: #334155;">${sub.sub_schedule || "-"}</td>
 												<td style="padding: 7px 12px; border-bottom: 1px solid #f1f5f9; font-size: 12px; color: #334155; text-align: right;">${fmt(sub.total_balance)}</td>
 												<td style="padding: 7px 12px; border-bottom: 1px solid #f1f5f9; font-size: 12px; color: #334155; text-align: right;">${fmt(sub.avg_balance)}</td>
@@ -8775,6 +8777,13 @@ const collapsed = !self.plCollapsed || self.plCollapsed[sch.schedule_number] !==
 						container.find("table.mis-hover-table").toggleClass("pl-show-yeald", anyExpandedNow);
 						const plAllOpen2 = (self.plData || []).length > 0 && (self.plData || []).every((s) => self.plCollapsed && self.plCollapsed[s.schedule_number] === false);
 						container.find("#pl-expand-all").text(plAllOpen2 ? "▲ Collapse All" : "▼ Expand All");
+					});
+					container.off("click", ".pl-bs-sch-row").on("click", ".pl-bs-sch-row", function () {
+						const num = String($(this).attr("data-sch"));
+						self.plBsCollapsed = self.plBsCollapsed || {};
+						const isCollapsed = self.plBsCollapsed[num] !== false;
+						self.plBsCollapsed[num] = !isCollapsed;
+						renderRows();
 					});
 					container.off("click", "#pl-expand-all").on("click", "#pl-expand-all", function () {
 						const data = self.plData || [];
@@ -9427,18 +9436,20 @@ const collapsed = !self.plCollapsed || self.plCollapsed[sch.schedule_number] !==
 							if (!bsRows.length) {
 								bsTbody.html('<tr><td colspan="4" style="padding: 20px 12px; text-align: center; font-size: 13px; color: #64748b;">No data</td></tr>');
 							} else {
+								self.plBsCollapsed = self.plBsCollapsed || {};
 								let bhtml = "";
 								bsRows.forEach((sch) => {
+									const collapsed = self.plBsCollapsed[sch.schedule_number] !== false;
 									bhtml += `
-										<tr>
-											<td style="padding: 9px 12px; background: #f8fafc; border-bottom: 1px solid #e2e8f0; font-weight: 700; font-size: 12px; color: #1b263b;">${sch.schedule || ""}</td>
+										<tr class="pl-bs-sch-row" data-sch="${sch.schedule_number}" style="cursor: pointer;">
+											<td style="padding: 9px 12px; background: #f8fafc; border-bottom: 1px solid #e2e8f0; font-weight: 700; font-size: 12px; color: #1b263b;"><span class="sch-caret" style="display: inline-block; width: 14px;">${collapsed ? "▸" : "▾"}</span>${sch.schedule || ""}</td>
 											<td style="padding: 9px 12px; background: #f8fafc; border-bottom: 1px solid #e2e8f0; font-weight: 700; font-size: 12px; color: #1b263b; text-align: right;">${fmt(sch.total_balance)}</td>
 											<td style="padding: 9px 12px; background: #f8fafc; border-bottom: 1px solid #e2e8f0; font-weight: 700; font-size: 12px; color: #1b263b; text-align: right;">${fmt(sch.avg_balance)}</td>
 											<td style="padding: 9px 12px; background: #f8fafc; border-bottom: 1px solid #e2e8f0; font-weight: 700; font-size: 12px; color: #1b263b; text-align: right;">${fmt(sch.yearly_avg_balance)}</td>
 										</tr>`;
 									(sch.sub_schedules || []).forEach((sub) => {
 										bhtml += `
-											<tr>
+											<tr class="pl-bs-sub-row" data-sch="${sch.schedule_number}" style="${collapsed ? "display: none; " : ""}">
 												<td style="padding: 7px 12px 7px 28px; border-bottom: 1px solid #f1f5f9; font-size: 12px; color: #334155;">${sub.sub_schedule || "-"}</td>
 												<td style="padding: 7px 12px; border-bottom: 1px solid #f1f5f9; font-size: 12px; color: #334155; text-align: right;">${fmt(sub.total_balance)}</td>
 												<td style="padding: 7px 12px; border-bottom: 1px solid #f1f5f9; font-size: 12px; color: #334155; text-align: right;">${fmt(sub.avg_balance)}</td>
