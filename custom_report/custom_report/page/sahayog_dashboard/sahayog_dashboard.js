@@ -8580,19 +8580,10 @@ class DrishtiDashboard {
 						let monthlyIncomeOverExp = 0;
 						const dateStrFy = container.find("#pl-date-filter").val() || "";
 						let fyMonths = 1;
-						let fyDays = 1;
-						let daysInMonth = 1;
 						if (dateStrFy) {
-							const partsFy = dateStrFy.split("-").map(Number);
-							const mFy = partsFy[1] || 1;
+							const mFy = Number(dateStrFy.split("-")[1]) || 1;
 							fyMonths = mFy >= 4 ? mFy - 3 : mFy + 9;
 							if (fyMonths < 1) fyMonths = 1;
-							const yearFy = partsFy[0] || new Date().getFullYear();
-							daysInMonth = new Date(yearFy, mFy, 0).getDate();
-							const dtFy = new Date(yearFy, mFy - 1, partsFy[2] || 1);
-							const fyYearFy = mFy >= 4 ? yearFy : yearFy - 1;
-							const fyStartFy = new Date(fyYearFy, 3, 1);
-							fyDays = Math.round((dtFy - fyStartFy) / 86400000) + 1;
 						}
 						(self.plData || []).forEach((sch) => {
 							const showTp = sch.schedule_number === 13 && self.plTransferInterest != null;
@@ -8653,14 +8644,8 @@ class DrishtiDashboard {
 								});
 								const plYearlyAmt = (Number(sch.total_balance) || 0) + tpYearly;
 								const plMonthlyAmt = (Number(sch.monthly_balance) || 0) + tpMonthly;
-								if (bsYearlyDenom) {
-									const yearlyYield = plYearlyAmt / bsYearlyDenom;
-									schYealdYearly = yearlyYield * 365 / fyDays * 100;
-								}
-								if (bsMonthlyDenom) {
-									const monthlyYield = (plMonthlyAmt / bsMonthlyDenom) * 12 / fyMonths;
-									schYealdMonthly = monthlyYield * 365 / daysInMonth * 100;
-								}
+								if (bsYearlyDenom) schYealdYearly = plYearlyAmt / bsYearlyDenom;
+								if (bsMonthlyDenom) schYealdMonthly = (plMonthlyAmt / bsMonthlyDenom) * 12 / fyMonths;
 								schTotal = plYearlyAmt;
 								schMonthly = plMonthlyAmt;
 							}
@@ -8684,7 +8669,7 @@ const collapsed = !self.plCollapsed || self.plCollapsed[sch.schedule_number] !==
 							if (showTp && sch.schedule_number === 13) {
 								let tpYealdMonthly = null;
 								if (bsMonthlyDenom) {
-									tpYealdMonthly = ((Number(self.plTransferInterest) / bsMonthlyDenom) * 12 / fyMonths) * 365 / daysInMonth * 100;
+									tpYealdMonthly = (Number(self.plTransferInterest) / bsMonthlyDenom) * 12 / fyMonths;
 								}
 								html += `
 									<tr class="pl-sub-row" data-sch="${sch.schedule_number}" style="${collapsed ? "display: none; " : ""}">
@@ -8698,7 +8683,7 @@ const collapsed = !self.plCollapsed || self.plCollapsed[sch.schedule_number] !==
 							if (showTp && sch.schedule_number !== 13) {
 								let tpYealdMonthly = null;
 								if (bsMonthlyDenom) {
-									tpYealdMonthly = ((Number(self.plTransferInterest) / bsMonthlyDenom) * 12 / fyMonths) * 365 / daysInMonth * 100;
+									tpYealdMonthly = (Number(self.plTransferInterest) / bsMonthlyDenom) * 12 / fyMonths;
 								}
 								html += `
 									<tr class="pl-sub-row" data-sch="${sch.schedule_number}" style="${collapsed ? "display: none; " : ""}">
@@ -8719,11 +8704,10 @@ const collapsed = !self.plCollapsed || self.plCollapsed[sch.schedule_number] !==
 								const matchedBsSub = (sch.schedule_number === 13 || sch.schedule_number === 15) ? (plBsSubMap[subSerial] || null) : null;
 								const subBsYearlyDenom = matchedBsSub ? matchedBsSub.yearly_avg_balance : bsYearlyDenom;
 								const subBsMonthlyDenom = matchedBsSub ? matchedBsSub.avg_balance : bsMonthlyDenom;
-								const subYealdYearly = (sch.schedule_number === 13 || sch.schedule_number === 15) && subBsYearlyDenom ? (subTotal / subBsYearlyDenom) * 365 / fyDays * 100 : null;
+								const subYealdYearly = (sch.schedule_number === 13 || sch.schedule_number === 15) && subBsYearlyDenom ? subTotal / subBsYearlyDenom : null;
 								let subYealdMonthly = null;
 								if ((sch.schedule_number === 13 || sch.schedule_number === 15) && subBsMonthlyDenom) {
-									const monthlyYield = (Number(subMonthly) / subBsMonthlyDenom) * 12 / fyMonths;
-									subYealdMonthly = monthlyYield * 365 / daysInMonth * 100;
+									subYealdMonthly = (Number(subMonthly) / subBsMonthlyDenom) * 12 / fyMonths;
 								}
 								html += `
 									<tr class="pl-sub-row" data-sch="${sch.schedule_number}" style="${collapsed ? "display: none; " : ""}">
