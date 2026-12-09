@@ -37,11 +37,11 @@ frappe.query_reports["Drishti Manpower budget"] = {
 			style.textContent = `
 				.dt-row:hover .dt-cell,
 				.dt-row.dt-row--highlight .dt-cell {
-					background-color: #e6f4f1 !important;
+					background-color: #b7e4d9 !important;
 				}
 				.dt-row:hover,
 				.dt-row.dt-row--highlight {
-					background-color: #e6f4f1 !important;
+					background-color: #b7e4d9 !important;
 				}
 			`;
 			document.head.appendChild(style);
