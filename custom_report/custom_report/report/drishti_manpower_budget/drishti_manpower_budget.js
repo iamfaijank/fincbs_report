@@ -52,6 +52,30 @@ frappe.query_reports["Drishti Manpower budget"] = {
 			if (!branch) return;
 			openBudgetDialog(branch, report);
 		});
+
+		// If cursor rests on a row for 7 seconds, show the same update popup.
+		let rowHoverTimer = null;
+		const clearRowHoverTimer = function () {
+			if (rowHoverTimer) {
+				clearTimeout(rowHoverTimer);
+				rowHoverTimer = null;
+			}
+		};
+		$(report.page.main)
+			.off("mouseenter.drishtiManpowerHover mouseleave.drishtiManpowerHover", ".dt-row")
+			.on("mouseenter.drishtiManpowerHover", ".dt-row", function () {
+				clearRowHoverTimer();
+				const $row = $(this);
+				rowHoverTimer = setTimeout(function () {
+					if ($(".modal.show").length) return;
+					const branch = $row.find(".update-budget-btn").data("branch");
+					if (!branch) return;
+					openBudgetDialog(branch, report);
+				}, 7000);
+			})
+			.on("mouseleave.drishtiManpowerHover", ".dt-row", function () {
+				clearRowHoverTimer();
+			});
 	},
 };
 
