@@ -1166,8 +1166,8 @@ def get_pl_summary(report_date=None, sol_id=None, zones=None):
 			total_balance = flt(r.combined_balance)
 			monthly_balance = flt(r.combined_balance)
 		elif is_salary:
-			total_balance = flt(r.yearly_balance)
-			monthly_balance = flt(r.monthly_balance)
+			total_balance = flt(r.monthly_balance)
+			monthly_balance = flt(r.yearly_balance)
 		else:
 			total_balance = flt(r.yearly_balance)
 			monthly_balance = flt(r.monthly_balance)
