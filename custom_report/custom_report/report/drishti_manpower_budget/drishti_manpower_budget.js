@@ -31,6 +31,22 @@ frappe.query_reports["Drishti Manpower budget"] = {
 	},
 
 	onload: function (report) {
+		if (!document.getElementById("drishti-manpower-budget-highlight-style")) {
+			const style = document.createElement("style");
+			style.id = "drishti-manpower-budget-highlight-style";
+			style.textContent = `
+				.dt-row:hover .dt-cell,
+				.dt-row.dt-row--highlight .dt-cell {
+					background-color: #e6f4f1 !important;
+				}
+				.dt-row:hover,
+				.dt-row.dt-row--highlight {
+					background-color: #e6f4f1 !important;
+				}
+			`;
+			document.head.appendChild(style);
+		}
+
 		$(report.page.main).off("click", ".update-budget-btn").on("click", ".update-budget-btn", function () {
 			const branch = $(this).data("branch");
 			if (!branch) return;
