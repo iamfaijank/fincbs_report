@@ -8658,8 +8658,7 @@ class DrishtiDashboard {
 									schYealdYearly = yearlyYield * 365 / fyDays * 100;
 								}
 								if (bsMonthlyDenom) {
-									const monthlyYield = (plMonthlyAmt / bsMonthlyDenom) * 12 / fyMonths;
-									schYealdMonthly = monthlyYield * 365 / daysInMonth * 100;
+									schYealdMonthly = (plMonthlyAmt / bsMonthlyDenom) * 365 / daysInMonth * 100;
 								}
 								schTotal = plYearlyAmt;
 								schMonthly = plMonthlyAmt;
@@ -8684,7 +8683,7 @@ const collapsed = !self.plCollapsed || self.plCollapsed[sch.schedule_number] !==
 							if (showTp && sch.schedule_number === 13) {
 								let tpYealdMonthly = null;
 								if (bsMonthlyDenom) {
-									tpYealdMonthly = ((Number(self.plTransferInterest) / bsMonthlyDenom) * 12 / fyMonths) * 365 / daysInMonth * 100;
+									tpYealdMonthly = (Number(self.plTransferInterest) / bsMonthlyDenom) * 365 / daysInMonth * 100;
 								}
 								html += `
 									<tr class="pl-sub-row" data-sch="${sch.schedule_number}" style="${collapsed ? "display: none; " : ""}">
@@ -8698,7 +8697,7 @@ const collapsed = !self.plCollapsed || self.plCollapsed[sch.schedule_number] !==
 							if (showTp && sch.schedule_number !== 13) {
 								let tpYealdMonthly = null;
 								if (bsMonthlyDenom) {
-									tpYealdMonthly = ((Number(self.plTransferInterest) / bsMonthlyDenom) * 12 / fyMonths) * 365 / daysInMonth * 100;
+									tpYealdMonthly = (Number(self.plTransferInterest) / bsMonthlyDenom) * 365 / daysInMonth * 100;
 								}
 								html += `
 									<tr class="pl-sub-row" data-sch="${sch.schedule_number}" style="${collapsed ? "display: none; " : ""}">
@@ -8722,8 +8721,7 @@ const collapsed = !self.plCollapsed || self.plCollapsed[sch.schedule_number] !==
 								const subYealdYearly = (sch.schedule_number === 13 || sch.schedule_number === 15) && subBsYearlyDenom ? (subTotal / subBsYearlyDenom) * 365 / fyDays * 100 : null;
 								let subYealdMonthly = null;
 								if ((sch.schedule_number === 13 || sch.schedule_number === 15) && subBsMonthlyDenom) {
-									const monthlyYield = (Number(subMonthly) / subBsMonthlyDenom) * 12 / fyMonths;
-									subYealdMonthly = monthlyYield * 365 / daysInMonth * 100;
+									subYealdMonthly = (Number(subMonthly) / subBsMonthlyDenom) * 365 / daysInMonth * 100;
 								}
 								html += `
 									<tr class="pl-sub-row" data-sch="${sch.schedule_number}" style="${collapsed ? "display: none; " : ""}">
