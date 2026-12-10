@@ -9235,6 +9235,7 @@ const collapsed = !self.plCollapsed || self.plCollapsed[sch.schedule_number] !==
 				name: "Balance Sheet Report",
 				adminOnly: true,
 				requiredRole: "PL Report",
+				hidden: true,
 				tableData: [],
 				selectedMisZones: [],
 				renderZoneFilterTags: function (container, dashboardInstance) {
