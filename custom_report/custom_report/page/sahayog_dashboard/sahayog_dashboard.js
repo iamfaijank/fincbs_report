@@ -8378,7 +8378,10 @@ class DrishtiDashboard {
 						</div>
 						<div id="mis-zone-filter-row" style="display: none; margin-bottom: 10px;"></div>
 						<div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 6px 0 8px; flex-wrap: wrap;">
-							<div style="font-size: 14px; font-weight: 700; color: #0d1b2a; font-family: 'Inter', sans-serif;">Balance Sheet</div>
+							<div style="font-size: 14px; font-weight: 700; color: #0d1b2a; font-family: 'Inter', sans-serif; display: flex; align-items: center; gap: 8px;">
+								<span id="pl-bs-loading-donut" class="pl-donut-loading" style="display:none;" aria-label="Loading"></span>
+								<span>Balance Sheet</span>
+							</div>
 							<div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
 								<div style="display: flex; align-items: center; gap: 8px; background: #417d81; color: #fff; padding: 5px 14px; border-radius: 6px; font-family: 'Inter', sans-serif; font-size: 12px; font-weight: 700; white-space: nowrap;"><span>Transfer Pricing Interest Monthly :</span><span id="pl-interest-val">${self.plTransferInterest != null ? dashboardInstance.formatCurrency(self.plTransferInterest) : "0.00"}</span></div>
 								<div style="display: flex; align-items: center; gap: 8px; background: #417d81; color: #fff; padding: 5px 14px; border-radius: 6px; font-family: 'Inter', sans-serif; font-size: 12px; font-weight: 700; white-space: nowrap;"><span>Transfer Pricing Interest Yearly :</span><span id="pl-interest-yearly-val">${self.plTransferInterestYearly != null ? dashboardInstance.formatCurrency(self.plTransferInterestYearly) : "0.00"}</span></div>
@@ -8461,7 +8464,7 @@ class DrishtiDashboard {
 						});
 					};
 					const fetchData = function () {
-						container.find("#pl-loading-donut").show();
+						container.find("#pl-loading-donut, #pl-bs-loading-donut").show();
 						const dateVal = container.find("#pl-date-filter").val() || "";
 						const solVal = rawPlSearch();
 						const zonesVal = JSON.stringify(self.selectedMisZones || []);
@@ -8503,7 +8506,7 @@ class DrishtiDashboard {
 							self.plBsData = cached.plBsData || cached.bsData || [];
 							renderRows();
 							applyPlSearchLabel();
-												container.find("#pl-loading-donut").hide();
+												container.find("#pl-loading-donut, #pl-bs-loading-donut").hide();
 							return;
 						}
 						tbody.html(skeletonRows);
@@ -8552,20 +8555,20 @@ class DrishtiDashboard {
 										};
 										renderRows();
 										applyPlSearchLabel();
-																							container.find("#pl-loading-donut").hide();
+																							container.find("#pl-loading-donut, #pl-bs-loading-donut").hide();
 									},
 									error: function () {
 										self.plTransferInterest = null;
 										self.plTransferInterestYearly = null;
 										renderRows();
 										applyPlSearchLabel();
-																							container.find("#pl-loading-donut").hide();
+																							container.find("#pl-loading-donut, #pl-bs-loading-donut").hide();
 									},
 								});
 							},
 							error: function () {
 								tbody.html(`<tr><td colspan="5" style="padding: 40px 12px; text-align: center; font-size: 13px; color: #dc2626;">Failed to load data</td></tr>`);
-								container.find("#pl-loading-donut").hide();
+								container.find("#pl-loading-donut, #pl-bs-loading-donut").hide();
 							},
 						});
 					};
