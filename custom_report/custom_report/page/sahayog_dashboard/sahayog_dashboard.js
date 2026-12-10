@@ -8395,7 +8395,10 @@ class DrishtiDashboard {
 							</thead>
 							<tbody id="pl-bs-summary-body">${skeletonRows}</tbody>
 						</table>
-						<div style="font-size: 14px; font-weight: 700; color: #0d1b2a; margin: 6px 0 8px; font-family: 'Inter', sans-serif;">Profit and Loss Report</div>
+						<div style="font-size: 14px; font-weight: 700; color: #0d1b2a; margin: 6px 0 8px; font-family: 'Inter', sans-serif; display: flex; align-items: center; gap: 8px;">
+							<span id="pl-loading-donut" class="pl-donut-loading" style="display:none;" aria-label="Loading"></span>
+							<span>Profit and Loss Report</span>
+						</div>
 						<table class="mis-hover-table" style="width: 100%; border-collapse: separate; border-spacing: 0; border: 1px solid #e2e8f0; border-radius: 8px; overflow: hidden; background: #fff; font-family: 'Inter', sans-serif;">
 							<thead>
 								<tr>
@@ -8414,6 +8417,24 @@ class DrishtiDashboard {
 						st.id = "mis-hover-style";
 						st.textContent = ".mis-hover-table tbody tr { cursor: pointer; } .mis-hover-table tbody tr:hover td { background-color: #e6f4f1 !important; } .mis-hover-table tbody tr.pl-sch-row:hover td, .mis-hover-table tbody tr.bs-sch-row:hover td { background-color: #d5ebe8 !important; } .yeald-col { display: none; } .pl-show-yeald .yeald-col { display: table-cell; }";
 						document.head.appendChild(st);
+					}
+					if (!document.getElementById("pl-donut-style")) {
+						const donutStyle = document.createElement("style");
+						donutStyle.id = "pl-donut-style";
+						donutStyle.textContent = `
+							.pl-donut-loading {
+								display: inline-block;
+								width: 16px;
+								height: 16px;
+								border: 2px solid #cbd5e1;
+								border-top-color: #417d81;
+								border-right-color: #417d81;
+								border-radius: 50%;
+								animation: pl-donut-spin .8s linear infinite;
+							}
+							@keyframes pl-donut-spin { to { transform: rotate(360deg); } }
+						`;
+						document.head.appendChild(donutStyle);
 					}
 					const tbody = container.find("#pl-summary-body");
 					const rawPlSearch = function () {
@@ -8440,6 +8461,7 @@ class DrishtiDashboard {
 						});
 					};
 					const fetchData = function () {
+						container.find("#pl-loading-donut").show();
 						const dateVal = container.find("#pl-date-filter").val() || "";
 						const solVal = rawPlSearch();
 						const zonesVal = JSON.stringify(self.selectedMisZones || []);
@@ -8481,6 +8503,7 @@ class DrishtiDashboard {
 							self.plBsData = cached.plBsData || cached.bsData || [];
 							renderRows();
 							applyPlSearchLabel();
+												container.find("#pl-loading-donut").hide();
 							return;
 						}
 						tbody.html(skeletonRows);
@@ -8529,17 +8552,20 @@ class DrishtiDashboard {
 										};
 										renderRows();
 										applyPlSearchLabel();
+																							container.find("#pl-loading-donut").hide();
 									},
 									error: function () {
 										self.plTransferInterest = null;
 										self.plTransferInterestYearly = null;
 										renderRows();
 										applyPlSearchLabel();
+																							container.find("#pl-loading-donut").hide();
 									},
 								});
 							},
 							error: function () {
 								tbody.html(`<tr><td colspan="5" style="padding: 40px 12px; text-align: center; font-size: 13px; color: #dc2626;">Failed to load data</td></tr>`);
+								container.find("#pl-loading-donut").hide();
 							},
 						});
 					};
