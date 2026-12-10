@@ -8477,6 +8477,8 @@ class DrishtiDashboard {
 							self.plData = cached.data;
 							self.plTransferInterest = cached.tp;
 							self.plTransferInterestYearly = cached.tpYearly;
+							// Keep matching Balance Sheet data in sync with cached P&L filters.
+							self.plBsData = cached.plBsData || cached.bsData || [];
 							renderRows();
 							applyPlSearchLabel();
 							return;
@@ -8522,6 +8524,7 @@ class DrishtiDashboard {
 											data: self.plData,
 											tp: self.plTransferInterest,
 											tpYearly: self.plTransferInterestYearly,
+												plBsData: self.plBsData || [], // matching Balance Sheet data for cacheKey
 											ts: Date.now(),
 										};
 										renderRows();
