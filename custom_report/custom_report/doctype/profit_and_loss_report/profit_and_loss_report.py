@@ -1,6 +1,8 @@
 # Copyright (c) 2026, atul and contributors
 # For license information, please see license.txt
 
+from collections import defaultdict
+
 import frappe
 import psycopg2.extras
 from frappe.utils import flt
@@ -1356,35 +1358,37 @@ def _get_fd_dd_collection_by_sol(report_date, sol_id=None, zones=None):
 		pass
 
 	if matching_sols is not None and not matching_sols:
-		return {"total": 0.0, "fd": 0.0, "dd": 0.0}
+		return {"total": 0.0, "fd": 0.0, "dd": 0.0, "products": {}}
 
-	rows = frappe.db.sql(
-		"""
-		SELECT sol_id, product, SUM(amount) AS amount
-		FROM `tabProduct Wise Report`
-		WHERE `date` = %s
-		  AND `product` IN ('FD', 'DD')
-		GROUP BY sol_id, product
-		""",
-		(report_date_str,),
-		as_dict=True,
-	)
+	# Reuse GL Wise CH Report product classification (FD/DD/FD-MIS/RD/JLL RD/SMBG/CASA/SKBG etc.)
+	products_totals = defaultdict(float)
+	try:
+		from custom_report.custom_report.page.sahayog_dashboard.sahayog_dashboard import get_gl_wise_ch_report_data
 
-	fd_total = 0.0
-	dd_total = 0.0
-	for row in rows:
-		sol_value = str(row.sol_id or "").strip()
-		if matching_sols is not None:
-			sol_variants = {sol_value, sol_value.lstrip("0")}
-			if not (sol_variants & matching_sols):
-				continue
-		amount = flt(row.amount)
-		if row.product == "FD":
-			fd_total += amount
-		elif row.product == "DD":
-			dd_total += amount
+		gl_data = get_gl_wise_ch_report_data(report_date_str, frappe.session.user)
+	except Exception:
+		gl_data = {}
 
-	return {"total": fd_total + dd_total, "fd": fd_total, "dd": dd_total}
+	def collect_sol_rows(rows):
+		for row in rows or []:
+			if row.get("type") == "sol":
+				path = str(row.get("path") or "")
+				sol_value = path.rsplit("/", 1)[-1].strip()
+				sol_variants = {sol_value, sol_value.lstrip("0")}
+				if matching_sols is not None and not (sol_variants & matching_sols):
+					continue
+				for product, amount in (row.get("products") or {}).items():
+					products_totals[product] += flt(amount)
+			collect_sol_rows(row.get("children") or [])
+
+	collect_sol_rows(gl_data.get("product_wise") or [])
+	products_totals = dict(products_totals)
+	return {
+		"total": products_totals.get("FD", 0.0) + products_totals.get("DD", 0.0),
+		"fd": products_totals.get("FD", 0.0),
+		"dd": products_totals.get("DD", 0.0),
+		"products": products_totals,
+	}
 
 
 @frappe.whitelist()
@@ -1595,21 +1599,33 @@ def get_balance_sheet_summary(report_date=None, sol_id=None, zones=None):
 			}
 		)
 
-	# Balance Sheet Deposit schedule Collection: FD + DD collection branch-wise, then summed for selected scope.
+	# Balance Sheet Deposit schedule Collection: map matching GL Wise CH Report products to Deposit sub-schedules.
 	if 3 in schedules:
-		fd_dd_collection = _get_fd_dd_collection_by_sol(report_date_str, sol_id=sol_id, zones=zones)
+		collection_result = _get_fd_dd_collection_by_sol(report_date_str, sol_id=sol_id, zones=zones)
+		product_collection = collection_result.get("products", {})
 		deposit_entry = schedules[3]
-		deposit_entry["collection"] = fd_dd_collection["total"]
+		deposit_total = 0.0
+		product_keys_by_sub_serial = {
+			"1": ("CUGOLD", "CUWEALTH", "TASKWEALTH"),      # Current Deposit
+			"2": ("SAVSIL", "TASKSILVER"),                  # Saving Deposit
+			"3": ("FD",),                                    # Fixed Deposit
+			"4": ("DAM",),                                   # Dam Duppat Deposit
+			"5": ("MIS",),                                   # Monthly Income Scheme / MIS
+			"6": ("SMBG",),                                  # Sahayog Mahila Bachat Gat
+			"7": ("RD",),                                    # Recurring Deposit
+			"8": ("DD",),                                    # Daily Deposit Scheme
+			"9": ("JLL RD",),                                # Joint Liability Recurring Deposit
+		}
 		for sub in deposit_entry["sub_schedules"]:
 			sub_label = (sub.get("sub_schedule") or "").strip()
-			sub_lower = sub_label.lower()
-			sub_name = re.sub(r"^\d+\.?\s*", "", sub_lower).strip()
 			m = re.match(r"^(\d+)", sub_label)
 			sub_serial = m.group(1) if m else ""
-			if sub_serial == "3" or sub_name == "fixed deposit":
-				sub["collection"] = fd_dd_collection["fd"]
-			elif sub_serial == "8" or sub_name == "daily deposit scheme":
-				sub["collection"] = fd_dd_collection["dd"]
+			product_keys = product_keys_by_sub_serial.get(sub_serial, ())
+			if product_keys:
+				sub_collection = sum(flt(product_collection.get(product, 0.0)) for product in product_keys)
+				sub["collection"] = sub_collection
+				deposit_total += sub_collection
+		deposit_entry["collection"] = deposit_total
 
 	def _natural_sub_schedule_key(value):
 		# Sort numbered sub-schedules as 1,2,...,10 (not lexicographic 1,10,2).
