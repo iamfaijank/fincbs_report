@@ -8685,12 +8685,17 @@ class DrishtiDashboard {
 								});
 								const plYearlyAmt = (Number(sch.total_balance) || 0) + tpYearly;
 								const plMonthlyAmt = (Number(sch.monthly_balance) || 0) + tpMonthly;
+								const scheduleName = String(sch.schedule || "").trim().toLowerCase();
+								const isIntIncOnLoans = sch.schedule_number === 13 && scheduleName === "int inc on loans";
+								// Exclude Transfer Pricing Interest from yield numerator for Int Inc on Loans only.
+								const plYearlyAmtForYield = isIntIncOnLoans ? (Number(sch.total_balance) || 0) : plYearlyAmt;
+								const plMonthlyAmtForYield = isIntIncOnLoans ? (Number(sch.monthly_balance) || 0) : plMonthlyAmt;
 								if (bsYearlyDenom) {
-									const yearlyYield = plYearlyAmt / bsYearlyDenom;
+									const yearlyYield = plYearlyAmtForYield / bsYearlyDenom;
 									schYealdYearly = yearlyYield * 365 / fyDays * 100;
 								}
 								if (bsMonthlyDenom) {
-									schYealdMonthly = (plMonthlyAmt / bsMonthlyDenom) * 365 / daysInMonth * 100;
+									schYealdMonthly = (plMonthlyAmtForYield / bsMonthlyDenom) * 365 / daysInMonth * 100;
 								}
 								schTotal = plYearlyAmt;
 								schMonthly = plMonthlyAmt;
