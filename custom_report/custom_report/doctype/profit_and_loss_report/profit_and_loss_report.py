@@ -1606,8 +1606,8 @@ def get_balance_sheet_summary(report_date=None, sol_id=None, zones=None):
 		deposit_entry = schedules[3]
 		deposit_total = 0.0
 		product_keys_by_sub_serial = {
-			"1": ("CUGOLD", "CUWEALTH", "TASKWEALTH"),      # Current Deposit
-			"2": ("SAVSIL", "TASKSILVER"),                  # Saving Deposit
+			# "1" Current Deposit and "2" Saving Deposit intentionally
+			# have no collection mapping: their Collection is always 0.
 			"3": ("FD",),                                    # Fixed Deposit
 			"4": ("DAM",),                                   # Dam Duppat Deposit
 			"5": ("MIS",),                                   # Monthly Income Scheme / MIS
@@ -1620,6 +1620,10 @@ def get_balance_sheet_summary(report_date=None, sol_id=None, zones=None):
 			sub_label = (sub.get("sub_schedule") or "").strip()
 			m = re.match(r"^(\d+)", sub_label)
 			sub_serial = m.group(1) if m else ""
+			if sub_serial in ("1", "2"):
+				# 1. Current Deposit / 2. Saving Deposit: Collection is 0 only.
+				sub["collection"] = 0.0
+				continue
 			product_keys = product_keys_by_sub_serial.get(sub_serial, ())
 			if product_keys:
 				sub_collection = sum(flt(product_collection.get(product, 0.0)) for product in product_keys)
