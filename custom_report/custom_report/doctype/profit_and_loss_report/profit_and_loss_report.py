@@ -1241,6 +1241,152 @@ def resolve_branch_label(query=None):
 	return None
 
 
+def _get_fd_dd_collection_by_sol(report_date, sol_id=None, zones=None):
+	"""Return FD + DD collection totals (and FD/DD split) for Balance Sheet Collection."""
+	if not report_date:
+		return {"total": 0.0, "fd": 0.0, "dd": 0.0}
+
+	report_date_str = frappe.utils.getdate(report_date).strftime("%Y-%m-%d")
+	matching_sols = None
+
+	def add_branch(branch):
+		if matching_sols is None:
+			return
+		if branch.name:
+			matching_sols.add(str(branch.name))
+			matching_sols.add(str(branch.name).lstrip("0"))
+		if branch.sol_id:
+			matching_sols.add(str(branch.sol_id))
+			matching_sols.add(str(branch.sol_id).lstrip("0"))
+
+	if sol_id:
+		search_val = sol_id.strip()
+		if search_val:
+			matching_sols = set()
+			if search_val.isdigit():
+				matching_sols.update({
+					search_val,
+					search_val.lstrip("0"),
+					search_val.zfill(4),
+					search_val.zfill(5),
+					search_val.zfill(6),
+				})
+			else:
+				matched_branches = frappe.db.sql(
+					"""
+					SELECT DISTINCT name, sol_id
+					FROM `tabSahayog Branch`
+					WHERE name LIKE %s OR sol_id LIKE %s OR branch LIKE %s
+					""",
+					(f"%{search_val}%", f"%{search_val}%", f"%{search_val}%"),
+					as_dict=True,
+				)
+				for branch in matched_branches:
+					add_branch(branch)
+				# P&L `sol_id` can itself identify a branch even when Sahayog Branch name/sol matching differs.
+				matching_sols.add(search_val)
+				matching_sols.add(search_val.lstrip("0"))
+
+	if zones:
+		import json
+
+		if isinstance(zones, str):
+			try:
+				parsed = json.loads(zones)
+				if isinstance(parsed, list):
+					zone_list = [z for z in parsed if z and str(z).lower() != "all"]
+				elif parsed and str(parsed).lower() != "all":
+					zone_list = [str(parsed)]
+				else:
+					zone_list = []
+			except Exception:
+				zone_list = [z.strip() for z in zones.split(",") if z.strip() and z.strip().lower() != "all"]
+		elif isinstance(zones, (list, tuple)):
+			zone_list = [z for z in zones if z and str(z).lower() != "all"]
+		else:
+			zone_list = []
+
+		if zone_list:
+			branches = frappe.db.sql(
+				"""
+				SELECT DISTINCT name, sol_id
+				FROM `tabSahayog Branch`
+				WHERE zone IN ({placeholders})
+				""".format(placeholders=", ".join(["%s"] * len(zone_list))),
+				tuple(zone_list),
+				as_dict=True,
+			)
+			if matching_sols is None:
+				matching_sols = set()
+			zone_sols = set()
+			for branch in branches:
+				if branch.name:
+					zone_sols.add(str(branch.name))
+					zone_sols.add(str(branch.name).lstrip("0"))
+				if branch.sol_id:
+					zone_sols.add(str(branch.sol_id))
+					zone_sols.add(str(branch.sol_id).lstrip("0"))
+			if matching_sols is None:
+				matching_sols = zone_sols
+			else:
+				matching_sols = matching_sols & zone_sols
+
+	try:
+		from custom_report.custom_report.page.sahayog_dashboard.sahayog_dashboard import (
+			get_user_report_permissions,
+			get_permitted_sol_ids_for_user,
+		)
+
+		perms = get_user_report_permissions(frappe.session.user)
+		if perms.get("is_restricted"):
+			permitted_sols = get_permitted_sol_ids_for_user(perms)
+			if permitted_sols is not None:
+				permitted_set = set()
+				for sol in permitted_sols:
+					value = str(sol).strip()
+					permitted_set.add(value)
+					permitted_set.add(value.lstrip("0"))
+				if matching_sols is None:
+					matching_sols = permitted_set
+				elif permitted_set:
+					matching_sols = matching_sols & permitted_set
+				else:
+					matching_sols = set()
+	except Exception:
+		pass
+
+	if matching_sols is not None and not matching_sols:
+		return {"total": 0.0, "fd": 0.0, "dd": 0.0}
+
+	rows = frappe.db.sql(
+		"""
+		SELECT sol_id, product, SUM(amount) AS amount
+		FROM `tabProduct Wise Report`
+		WHERE `date` = %s
+		  AND `product` IN ('FD', 'DD')
+		GROUP BY sol_id, product
+		""",
+		(report_date_str,),
+		as_dict=True,
+	)
+
+	fd_total = 0.0
+	dd_total = 0.0
+	for row in rows:
+		sol_value = str(row.sol_id or "").strip()
+		if matching_sols is not None:
+			sol_variants = {sol_value, sol_value.lstrip("0")}
+			if not (sol_variants & matching_sols):
+				continue
+		amount = flt(row.amount)
+		if row.product == "FD":
+			fd_total += amount
+		elif row.product == "DD":
+			dd_total += amount
+
+	return {"total": fd_total + dd_total, "fd": fd_total, "dd": dd_total}
+
+
 @frappe.whitelist()
 def get_balance_sheet_summary(report_date=None, sol_id=None, zones=None):
 	"""Sum balance grouped by schedule/sub_schedule for schedules 3 and 9, with MTD daily average."""
@@ -1448,6 +1594,22 @@ def get_balance_sheet_summary(report_date=None, sol_id=None, zones=None):
 				"yearly_avg_balance": yearly_avg,
 			}
 		)
+
+	# Balance Sheet Deposit schedule Collection: FD + DD collection branch-wise, then summed for selected scope.
+	if 3 in schedules:
+		fd_dd_collection = _get_fd_dd_collection_by_sol(report_date_str, sol_id=sol_id, zones=zones)
+		deposit_entry = schedules[3]
+		deposit_entry["collection"] = fd_dd_collection["total"]
+		for sub in deposit_entry["sub_schedules"]:
+			sub_label = (sub.get("sub_schedule") or "").strip()
+			sub_lower = sub_label.lower()
+			sub_name = re.sub(r"^\d+\.?\s*", "", sub_lower).strip()
+			m = re.match(r"^(\d+)", sub_label)
+			sub_serial = m.group(1) if m else ""
+			if sub_serial == "3" or sub_name == "fixed deposit":
+				sub["collection"] = fd_dd_collection["fd"]
+			elif sub_serial == "8" or sub_name == "daily deposit scheme":
+				sub["collection"] = fd_dd_collection["dd"]
 
 	def _natural_sub_schedule_key(value):
 		# Sort numbered sub-schedules as 1,2,...,10 (not lexicographic 1,10,2).
