@@ -13190,7 +13190,7 @@ const collapsed = !self.plCollapsed || self.plCollapsed[sch.schedule_number] !==
                 </div>
                 <div class="summary-card">
                     <div class="summary-info">
-                        <span class="summary-label">Achievement</span>
+                        <span class="summary-label">Achievement (with CASA)</span>
                         <span class="summary-value" id="summary-achievement-amount">₹91.45 Cr</span>
                         <span class="summary-subtext danger" id="summary-achievement-pct">57.9% achieved</span>
                     </div>
