@@ -8469,6 +8469,25 @@ class DrishtiDashboard {
 						const dateVal = container.find("#pl-date-filter").val() || "";
 						const solVal = rawPlSearch();
 						const zonesVal = JSON.stringify(self.selectedMisZones || []);
+						console.log("[PL] Zone filter:", zonesVal, "| SOL:", solVal, "| Date:", dateVal);
+						if (self.selectedMisZones && self.selectedMisZones.length) {
+							const cachedZoneBranches = self._plZoneBranchCache && self._plZoneBranchCache.key === zonesVal ? self._plZoneBranchCache.branches : null;
+							if (cachedZoneBranches) {
+								console.log("[PL] Sahayog Branch.zone SOL IDs:", cachedZoneBranches.map((b) => b.sol_id), cachedZoneBranches);
+							} else {
+								frappe.call({
+									method: "custom_report.custom_report.doctype.profit_and_loss_report.profit_and_loss_report.get_sahayog_branches_by_zones",
+									args: { zones: zonesVal },
+									callback: function (r) {
+										const branches = (r && r.message) || [];
+										self._plZoneBranchCache = { key: zonesVal, branches };
+										console.log("[PL] Sahayog Branch.zone SOL IDs:", branches.map((b) => b.sol_id), branches);
+									},
+								});
+							}
+						} else {
+							console.log("[PL] Sahayog Branch.zone SOL IDs: [] (no zone selected)");
+						}
 						const cacheKey = dateVal + "|" + solVal + "|" + zonesVal;
 						self.plCache = self.plCache || {};
 						self.plCombinedCache = self.plCombinedCache || {};

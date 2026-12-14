@@ -7482,12 +7482,14 @@ def get_pl_schedule16_combined(report_date=None, sol_id=None, zones=None):
         elif isinstance(zones, (list, tuple)):
             zone_list = [z for z in zones if z and str(z).lower() != "all"]
 
-    if zone_list:
-        ph = ", ".join(["%s"] * len(zone_list))
+    normalized_zones = [str(z).strip().upper() for z in zone_list if str(z).strip()]
+    if normalized_zones:
+        ph = ", ".join(["%s"] * len(normalized_zones))
         branch_rows = frappe.db.sql(
-            "SELECT DISTINCT name, sol_id FROM `tabSahayog Branch` WHERE zone IN ({ph})".format(ph=ph),
-            tuple(zone_list), as_dict=True,
+            "SELECT DISTINCT name, sol_id, branch FROM `tabSahayog Branch` WHERE UPPER(TRIM(zone)) IN ({ph}) ORDER BY sol_id".format(ph=ph),
+            tuple(normalized_zones), as_dict=True,
         )
+        print(f"[PL Zone Filter] (Schedule16) zones={zone_list} normalized={normalized_zones} branches_from_Sahayog_Branch_zone={[(str(b.sol_id or b.name), b.branch) for b in branch_rows]}", flush=True)
         matching = set()
         for b in branch_rows:
             if b.name:

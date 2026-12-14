@@ -1067,16 +1067,19 @@ def get_pl_summary(report_date=None, sol_id=None, zones=None):
 		elif isinstance(zones, (list, tuple)):
 			zone_list = [z for z in zones if z and str(z).lower() != "all"]
 
-	if zone_list:
+	normalized_zones = [str(z).strip().upper() for z in zone_list if str(z).strip()]
+	if normalized_zones:
 		branches = frappe.db.sql(
 			"""
-			SELECT DISTINCT name, sol_id
+			SELECT DISTINCT name, sol_id, branch
 			FROM `tabSahayog Branch`
-			WHERE zone IN ({placeholders})
-			""".format(placeholders=", ".join(["%s"] * len(zone_list))),
-			tuple(zone_list),
+			WHERE UPPER(TRIM(zone)) IN ({placeholders})
+			ORDER BY sol_id
+			""".format(placeholders=", ".join(["%s"] * len(normalized_zones))),
+			tuple(normalized_zones),
 			as_dict=True,
 		)
+		print(f"[PL Zone Filter] zones={zone_list} normalized={normalized_zones} branches_from_Sahayog_Branch_zone={[(str(b.sol_id or b.name), b.branch) for b in branches]}", flush=True)
 		matching_sols = set()
 		for b in branches:
 			if b.name:
@@ -1308,18 +1311,19 @@ def _get_fd_dd_collection_by_sol(report_date, sol_id=None, zones=None):
 		else:
 			zone_list = []
 
-		if zone_list:
+		normalized_zones = [str(z).strip().upper() for z in zone_list if str(z).strip()]
+		if normalized_zones:
 			branches = frappe.db.sql(
 				"""
-				SELECT DISTINCT name, sol_id
+				SELECT DISTINCT name, sol_id, branch
 				FROM `tabSahayog Branch`
-				WHERE zone IN ({placeholders})
-				""".format(placeholders=", ".join(["%s"] * len(zone_list))),
-				tuple(zone_list),
+				WHERE UPPER(TRIM(zone)) IN ({placeholders})
+				ORDER BY sol_id
+				""".format(placeholders=", ".join(["%s"] * len(normalized_zones))),
+				tuple(normalized_zones),
 				as_dict=True,
 			)
-			if matching_sols is None:
-				matching_sols = set()
+			print(f"[PL Zone Filter] (Collection) zones={zone_list} normalized={normalized_zones} branches_from_Sahayog_Branch_zone={[(str(b.sol_id or b.name), b.branch) for b in branches]}", flush=True)
 			zone_sols = set()
 			for branch in branches:
 				if branch.name:
@@ -1389,6 +1393,80 @@ def _get_fd_dd_collection_by_sol(report_date, sol_id=None, zones=None):
 		"dd": products_totals.get("DD", 0.0),
 		"products": products_totals,
 	}
+
+
+@frappe.whitelist()
+def get_sahayog_branches_by_zones(zones=None):
+	"""Branches from Sahayog Branch for the selected zone(s) (Sahayog Branch.zone field).
+
+	Used by Profit and Loss Report zone filter to show/console matching SOL IDs.
+	Returns [{name, sol_id, branch, zone}] ordered by zone, sol_id.
+	"""
+	import json
+
+	zone_list = []
+	if zones:
+		if isinstance(zones, str):
+			try:
+				parsed = json.loads(zones)
+				if isinstance(parsed, list):
+					zone_list = [z for z in parsed if z and str(z).lower() != "all"]
+				elif parsed and str(parsed).lower() != "all":
+					zone_list = [str(parsed)]
+			except Exception:
+				zone_list = [z.strip() for z in zones.split(",") if z.strip() and z.strip().lower() != "all"]
+		elif isinstance(zones, (list, tuple)):
+			zone_list = [z for z in zones if z and str(z).lower() != "all"]
+
+	normalized_zones = [str(z).strip().upper() for z in zone_list if str(z).strip()]
+	if not normalized_zones:
+		return []
+
+	branches = frappe.db.sql(
+		"""
+		SELECT name, sol_id, branch, zone
+		FROM `tabSahayog Branch`
+		WHERE UPPER(TRIM(zone)) IN ({placeholders})
+		ORDER BY zone, sol_id
+		""".format(placeholders=", ".join(["%s"] * len(normalized_zones))),
+		tuple(normalized_zones),
+		as_dict=True,
+	)
+
+	# Respect Report Preference restrictions, same as PL summaries.
+	try:
+		from custom_report.custom_report.page.sahayog_dashboard.sahayog_dashboard import (
+			get_permitted_sol_ids_for_user,
+			get_user_report_permissions,
+		)
+
+		perms = get_user_report_permissions(frappe.session.user)
+		if perms.get("is_restricted"):
+			permitted = get_permitted_sol_ids_for_user(perms)
+			if permitted is not None:
+				permitted_set = set()
+				for sol in permitted or []:
+					value = str(sol).strip()
+					permitted_set.add(value)
+					permitted_set.add(value.lstrip("0"))
+				branches = [
+					b for b in branches
+					if {str(b.sol_id or "").strip(), str(b.sol_id or "").strip().lstrip("0"), str(b.name or "").strip(), str(b.name or "").strip().lstrip("0")} & permitted_set
+				]
+	except Exception:
+		pass
+
+	result = [
+		{
+			"name": b.get("name"),
+			"sol_id": str(b.get("sol_id") or b.get("name") or "").strip(),
+			"branch": b.get("branch"),
+			"zone": b.get("zone"),
+		}
+		for b in branches
+	]
+	print(f"[PL Zone Filter] get_sahayog_branches_by_zones zones={zone_list} normalized={normalized_zones} branches={[(b['sol_id'], b['branch']) for b in result]}", flush=True)
+	return result
 
 
 @frappe.whitelist()
@@ -1505,16 +1583,19 @@ def get_balance_sheet_summary(report_date=None, sol_id=None, zones=None):
 		elif isinstance(zones, (list, tuple)):
 			zone_list = [z for z in zones if z and str(z).lower() != "all"]
 
-	if zone_list:
+	normalized_zones = [str(z).strip().upper() for z in zone_list if str(z).strip()]
+	if normalized_zones:
 		branches = frappe.db.sql(
 			"""
-			SELECT DISTINCT name, sol_id
+			SELECT DISTINCT name, sol_id, branch
 			FROM `tabSahayog Branch`
-			WHERE zone IN ({placeholders})
-			""".format(placeholders=", ".join(["%s"] * len(zone_list))),
-			tuple(zone_list),
+			WHERE UPPER(TRIM(zone)) IN ({placeholders})
+			ORDER BY sol_id
+			""".format(placeholders=", ".join(["%s"] * len(normalized_zones))),
+			tuple(normalized_zones),
 			as_dict=True,
 		)
+		print(f"[PL Zone Filter] zones={zone_list} normalized={normalized_zones} branches_from_Sahayog_Branch_zone={[(str(b.sol_id or b.name), b.branch) for b in branches]}", flush=True)
 		matching_sols = set()
 		for b in branches:
 			if b.name:
