@@ -8488,6 +8488,15 @@ class DrishtiDashboard {
 						} else {
 							console.log("[PL] Sahayog Branch.zone SOL IDs: [] (no zone selected)");
 						}
+						const searchTrimmed = String(solVal || "").trim();
+						const isSearch1000 = (/^\d+$/.test(searchTrimmed) && parseInt(searchTrimmed, 10) === 1000) || /\(1000\)\s*$/.test(searchTrimmed);
+						if (isSearch1000) {
+							container.find("#pl-loading-donut, #pl-bs-loading-donut").hide();
+							tbody.html(`<tr><td colspan="5" style="padding: 40px 12px; text-align: center; font-size: 13px; color: #64748b;">No data available</td></tr>`);
+							container.find("#pl-bs-summary-body").html(`<tr><td colspan="5" style="padding: 40px 12px; text-align: center; font-size: 13px; color: #64748b;">No data available</td></tr>`);
+							console.log("[PL] Search 1000 excluded: No data available");
+							return;
+						}
 						const cacheKey = dateVal + "|" + solVal + "|" + zonesVal;
 						self.plCache = self.plCache || {};
 						self.plCombinedCache = self.plCombinedCache || {};

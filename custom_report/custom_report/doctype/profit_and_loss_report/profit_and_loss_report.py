@@ -1017,10 +1017,14 @@ def get_pl_summary(report_date=None, sol_id=None, zones=None):
 	if sol_id:
 		search_val = sol_id.strip()
 		if search_val.isdigit():
-			exact_sols = {search_val, search_val.lstrip("0"), search_val.zfill(4), search_val.zfill(5), search_val.zfill(6)}
-			placeholders = ", ".join(["%s"] * len(exact_sols))
-			filters.append(f"sol_id IN ({placeholders})")
-			params.extend(list(exact_sols))
+			if search_val.lstrip("0") == "1000":
+				# SOL 1000 searched explicitly: no data (search-bar exclusion).
+				filters.append("1 = 0")
+			else:
+				exact_sols = {search_val, search_val.lstrip("0"), search_val.zfill(4), search_val.zfill(5), search_val.zfill(6)}
+				placeholders = ", ".join(["%s"] * len(exact_sols))
+				filters.append(f"sol_id IN ({placeholders})")
+				params.extend(list(exact_sols))
 		else:
 			matched_branches = frappe.db.sql(
 				"""
@@ -1266,6 +1270,8 @@ def _get_fd_dd_collection_by_sol(report_date, sol_id=None, zones=None):
 
 	if sol_id:
 		search_val = sol_id.strip()
+		if search_val.isdigit() and search_val.lstrip("0") == "1000":
+			return {"total": 0.0, "fd": 0.0, "dd": 0.0, "products": {}}
 		if search_val:
 			matching_sols = set()
 			if search_val.isdigit():
@@ -1533,10 +1539,14 @@ def get_balance_sheet_summary(report_date=None, sol_id=None, zones=None):
 	if sol_id:
 		search_val = sol_id.strip()
 		if search_val.isdigit():
-			exact_sols = {search_val, search_val.lstrip("0"), search_val.zfill(4), search_val.zfill(5), search_val.zfill(6)}
-			placeholders = ", ".join(["%s"] * len(exact_sols))
-			filters.append(f"sol_id IN ({placeholders})")
-			params.extend(list(exact_sols))
+			if search_val.lstrip("0") == "1000":
+				# SOL 1000 searched explicitly: no data (search-bar exclusion).
+				filters.append("1 = 0")
+			else:
+				exact_sols = {search_val, search_val.lstrip("0"), search_val.zfill(4), search_val.zfill(5), search_val.zfill(6)}
+				placeholders = ", ".join(["%s"] * len(exact_sols))
+				filters.append(f"sol_id IN ({placeholders})")
+				params.extend(list(exact_sols))
 		else:
 			matched_branches = frappe.db.sql(
 				"""

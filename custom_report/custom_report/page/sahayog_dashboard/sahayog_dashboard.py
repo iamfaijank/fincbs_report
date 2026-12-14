@@ -7509,10 +7509,13 @@ def get_pl_schedule16_combined(report_date=None, sol_id=None, zones=None):
     if sol_id:
         val = str(sol_id).strip()
         if val.isdigit():
-            variants = sorted({val, val.lstrip("0") or val, val.zfill(4), val.zfill(5), val.zfill(6)})
-            ph = ", ".join(["%s"] * len(variants))
-            filters.append("sol_id IN ({ph})".format(ph=ph))
-            params.extend(variants)
+            if val.lstrip("0") == "1000":
+                filters.append("1 = 0")
+            else:
+                variants = sorted({val, val.lstrip("0") or val, val.zfill(4), val.zfill(5), val.zfill(6)})
+                ph = ", ".join(["%s"] * len(variants))
+                filters.append("sol_id IN ({ph})".format(ph=ph))
+                params.extend(variants)
         else:
             matched = frappe.db.sql(
                 """SELECT DISTINCT name, sol_id FROM `tabSahayog Branch`
