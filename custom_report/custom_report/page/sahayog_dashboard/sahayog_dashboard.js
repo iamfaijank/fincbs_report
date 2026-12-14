@@ -8748,30 +8748,46 @@ const collapsed = !self.plCollapsed || self.plCollapsed[sch.schedule_number] !==
 							});
 							if (showTp && sch.schedule_number === 13) {
 								let tpYealdMonthly = null;
-								if (bsMonthlyDenom) {
-									tpYealdMonthly = (Number(self.plTransferInterest) / bsMonthlyDenom) * 365 / daysInMonth * 100;
+								let tpYealdYearly = null;
+								const bs3ForTp = (self.plBsData || []).find((x) => x.schedule_number === 3);
+								const bs9ForTp = (self.plBsData || []).find((x) => x.schedule_number === 9);
+								const tpMonthlyDiff = bs3ForTp && bs9ForTp ? Math.abs(Number(bs3ForTp.avg_balance) || 0) - Math.abs(Number(bs9ForTp.avg_balance) || 0) : null;
+								const tpYearlyDiff = bs3ForTp && bs9ForTp ? Math.abs(Number(bs3ForTp.yearly_avg_balance) || 0) - Math.abs(Number(bs9ForTp.yearly_avg_balance) || 0) : null;
+								if (tpMonthlyDiff) {
+									tpYealdMonthly = (Number(self.plTransferInterest) / tpMonthlyDiff) * 365 / daysInMonth * 100;
+								}
+								if (tpYearlyDiff && self.plTransferInterestYearly != null) {
+									tpYealdYearly = (Number(self.plTransferInterestYearly) / tpYearlyDiff) * 365 / fyDays * 100;
 								}
 								html += `
 									<tr class="pl-sub-row" data-sch="${sch.schedule_number}" style="${collapsed ? "display: none; " : ""}">
 										<td style="padding: 7px 12px 7px 28px; border-bottom: 1px solid #f1f5f9; font-size: 12px; font-weight: 600; color: #0f766e;">Transfer Pricing Interest</td>
 										<td style="padding: 7px 12px; border-bottom: 1px solid #f1f5f9; font-size: 12px; font-weight: 600; color: #0f766e; text-align: right;">${self.plTransferInterestYearly != null ? fmt(self.plTransferInterestYearly) : "-"}</td>
-										<td style="padding: 7px 12px; border-bottom: 1px solid #f1f5f9; font-size: 12px; font-weight: 600; color: #0f766e; text-align: right;" class="yeald-col">${self.plTransferInterestYearly != null ? fmt(self.plTransferInterestYearly) : "-"}</td>
+										<td style="padding: 7px 12px; border-bottom: 1px solid #f1f5f9; font-size: 12px; font-weight: 600; color: #0f766e; text-align: right;" class="yeald-col">${tpYealdYearly != null ? fmt(tpYealdYearly) : "-"}</td>
 										<td style="padding: 7px 12px; border-bottom: 1px solid #f1f5f9; font-size: 12px; font-weight: 600; color: #0f766e; text-align: right;">${fmt(self.plTransferInterest)}</td>
-										<td style="padding: 7px 12px; border-bottom: 1px solid #f1f5f9; font-size: 12px; font-weight: 600; color: #0f766e; text-align: right;" class="yeald-col">${tpYealdMonthly != null ? fmt(tpYealdMonthly) : (schYealdMonthly != null ? fmt(schYealdMonthly) : "-")}</td>
+										<td style="padding: 7px 12px; border-bottom: 1px solid #f1f5f9; font-size: 12px; font-weight: 600; color: #0f766e; text-align: right;" class="yeald-col">${tpYealdMonthly != null ? fmt(tpYealdMonthly) : "-"}</td>
 									</tr>`;
 							}
 							if (showTp && sch.schedule_number !== 13) {
 								let tpYealdMonthly = null;
-								if (bsMonthlyDenom) {
-									tpYealdMonthly = (Number(self.plTransferInterest) / bsMonthlyDenom) * 365 / daysInMonth * 100;
+								let tpYealdYearly = null;
+								const bs3ForTp = (self.plBsData || []).find((x) => x.schedule_number === 3);
+								const bs9ForTp = (self.plBsData || []).find((x) => x.schedule_number === 9);
+								const tpMonthlyDiff = bs3ForTp && bs9ForTp ? Math.abs(Number(bs3ForTp.avg_balance) || 0) - Math.abs(Number(bs9ForTp.avg_balance) || 0) : null;
+								const tpYearlyDiff = bs3ForTp && bs9ForTp ? Math.abs(Number(bs3ForTp.yearly_avg_balance) || 0) - Math.abs(Number(bs9ForTp.yearly_avg_balance) || 0) : null;
+								if (tpMonthlyDiff) {
+									tpYealdMonthly = (Number(self.plTransferInterest) / tpMonthlyDiff) * 365 / daysInMonth * 100;
+								}
+								if (tpYearlyDiff && self.plTransferInterestYearly != null) {
+									tpYealdYearly = (Number(self.plTransferInterestYearly) / tpYearlyDiff) * 365 / fyDays * 100;
 								}
 								html += `
 									<tr class="pl-sub-row" data-sch="${sch.schedule_number}" style="${collapsed ? "display: none; " : ""}">
 										<td style="padding: 7px 12px 7px 28px; border-bottom: 1px solid #f1f5f9; font-size: 12px; font-weight: 600; color: #0f766e;">Transfer Pricing Interest</td>
 										<td style="padding: 7px 12px; border-bottom: 1px solid #f1f5f9; font-size: 12px; font-weight: 600; color: #0f766e; text-align: right;">${self.plTransferInterestYearly != null ? fmt(self.plTransferInterestYearly) : "-"}</td>
-										<td style="padding: 7px 12px; border-bottom: 1px solid #f1f5f9; font-size: 12px; font-weight: 600; color: #0f766e; text-align: right;" class="yeald-col">${self.plTransferInterestYearly != null ? fmt(self.plTransferInterestYearly) : "-"}</td>
+										<td style="padding: 7px 12px; border-bottom: 1px solid #f1f5f9; font-size: 12px; font-weight: 600; color: #0f766e; text-align: right;" class="yeald-col">${tpYealdYearly != null ? fmt(tpYealdYearly) : "-"}</td>
 										<td style="padding: 7px 12px; border-bottom: 1px solid #f1f5f9; font-size: 12px; font-weight: 600; color: #0f766e; text-align: right;">${fmt(self.plTransferInterest)}</td>
-										<td style="padding: 7px 12px; border-bottom: 1px solid #f1f5f9; font-size: 12px; font-weight: 600; color: #0f766e; text-align: right;" class="yeald-col">${tpYealdMonthly != null ? fmt(tpYealdMonthly) : (schYealdMonthly != null ? fmt(schYealdMonthly) : "-")}</td>
+										<td style="padding: 7px 12px; border-bottom: 1px solid #f1f5f9; font-size: 12px; font-weight: 600; color: #0f766e; text-align: right;" class="yeald-col">${tpYealdMonthly != null ? fmt(tpYealdMonthly) : "-"}</td>
 									</tr>`;
 							}
 							sortedSubs.forEach((sub) => {
