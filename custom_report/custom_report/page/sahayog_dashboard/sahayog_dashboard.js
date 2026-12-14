@@ -8716,11 +8716,19 @@ class DrishtiDashboard {
 								const plMonthlyAmt = (Number(sch.monthly_balance) || 0) + tpMonthly;
 								const scheduleName = String(sch.schedule || "").trim().toLowerCase();
 								const isIntIncOnLoans = sch.schedule_number === 13 && scheduleName === "int inc on loans";
-								// Exclude Transfer Pricing Interest from yield numerator for Int Inc on Loans only.
-								const plYearlyAmtForYield = isIntIncOnLoans ? (Number(sch.total_balance) || 0) : plYearlyAmt;
+								// Monthly: exclude Transfer Pricing Interest from yield numerator for Int Inc on Loans only.
+								// Yearly: no exclusion - use full Yearly Amount (incl. Transfer Pricing Interest).
+								const plYearlyAmtForYield = plYearlyAmt;
 								const plMonthlyAmtForYield = isIntIncOnLoans ? (Number(sch.monthly_balance) || 0) : plMonthlyAmt;
 								if (bsYearlyDenom) {
-									const yearlyYield = plYearlyAmtForYield / bsYearlyDenom;
+									let yearlyDenom = bsYearlyDenom;
+									if (isIntIncOnLoans) {
+										const bs3ForYearly = plBsRows.find((x) => x.schedule_number === 3);
+										const bs9ForYearly = plBsRows.find((x) => x.schedule_number === 9);
+										const yearlyDiff = bs3ForYearly && bs9ForYearly ? Math.abs(Number(bs3ForYearly.yearly_avg_balance) || 0) - Math.abs(Number(bs9ForYearly.yearly_avg_balance) || 0) : null;
+										if (yearlyDiff) yearlyDenom = Math.abs(Number(bs9ForYearly.yearly_avg_balance) || 0) + yearlyDiff;
+									}
+									const yearlyYield = plYearlyAmtForYield / yearlyDenom;
 									schYealdYearly = yearlyYield * 365 / fyDays * 100;
 								}
 								if (bsMonthlyDenom) {
