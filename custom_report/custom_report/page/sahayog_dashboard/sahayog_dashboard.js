@@ -8920,7 +8920,61 @@ const collapsed = !self.plCollapsed || self.plCollapsed[sch.schedule_number] !==
 							}
 						}
 						self.renderZoneFilterTags(container, dashboardInstance);
-						fetchData();
+						const searchText = String(rawPlSearch() || "").trim();
+						if (!self.selectedMisZones.length || !searchText) {
+							fetchData();
+							return;
+						}
+						const zonesValForCheck = JSON.stringify(self.selectedMisZones);
+						frappe.call({
+							method: "custom_report.custom_report.doctype.profit_and_loss_report.profit_and_loss_report.get_sahayog_branches_by_zones",
+							args: { zones: zonesValForCheck },
+							callback: function (r) {
+								const branches = (r && r.message) || [];
+								self._plZoneBranchCache = { key: zonesValForCheck, branches };
+								console.log("[PL] Sahayog Branch.zone SOL IDs:", branches.map((b) => b.sol_id), branches);
+								const q = searchText.toLowerCase();
+								const isNumeric = /^\d+$/.test(searchText);
+								const belongs = branches.some((b) => {
+									if (isNumeric) return parseInt(b.sol_id, 10) === parseInt(searchText, 10);
+									const name = String(b.branch || "").toLowerCase();
+									const sol = String(b.sol_id || "").toLowerCase();
+									return sol.includes(q) || name.includes(q) || (name && q.includes(name));
+								});
+								const clearSearchAndFetch = () => {
+									self.plSearchRaw = "";
+									self.plSearch = "";
+									container.find("#pl-search").val("");
+									console.log("[PL] Branch search cleared (branch not in selected zone):", searchText);
+									fetchData();
+								};
+								if (belongs) {
+									fetchData();
+									return;
+								}
+								if (isNumeric) {
+									clearSearchAndFetch();
+									return;
+								}
+								// Text search: clear only if it resolves to a single branch outside the zone
+								// (preserve free-text sub-schedule searches, which resolve to no branch).
+								frappe.call({
+									method: "custom_report.custom_report.doctype.profit_and_loss_report.profit_and_loss_report.resolve_branch_label",
+									args: { query: searchText },
+									callback: function (rr) {
+										const label = (rr && rr.message) || "";
+										const m = String(label).match(/\((\d+)\)\s*$/);
+										if (m && !branches.some((b) => parseInt(b.sol_id, 10) === parseInt(m[1], 10))) {
+											clearSearchAndFetch();
+										} else {
+											fetchData();
+										}
+									},
+									error: function () { fetchData(); },
+								});
+							},
+							error: function () { fetchData(); },
+						});
 					});
 					container.off("change", "#pl-month-filter").on("change", "#pl-month-filter", function () {
 						const mVal = $(this).val();
