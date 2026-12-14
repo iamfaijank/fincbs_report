@@ -7466,6 +7466,10 @@ def get_pl_schedule16_combined(report_date=None, sol_id=None, zones=None):
     params = ["%Schedule 16%", report_date, prev_month_end]
     select_prefix = [prev_month_end, report_date, report_date]
 
+    # SOL 1000 excluded from all figures (All view and its zone filter alike).
+    filters.append("sol_id NOT IN (%s, %s, %s)")
+    params.extend(["1000", "01000", "001000"])
+
     # ---- zone filter -------------------------------------------------
     zone_list = []
     if zones:
