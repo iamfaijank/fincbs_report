@@ -8490,12 +8490,13 @@ class DrishtiDashboard {
 							console.log("[PL] Sahayog Branch.zone SOL IDs: [] (no zone selected)");
 						}
 						const searchTrimmed = String(solVal || "").trim();
-						const isSearch1000 = (/^\d+$/.test(searchTrimmed) && parseInt(searchTrimmed, 10) === 1000) || /\(1000\)\s*$/.test(searchTrimmed);
-						if (isSearch1000) {
+						const excludedSearchSols = [1000, 1059, 1081];
+						const isSearchExcluded = (/^\d+$/.test(searchTrimmed) && excludedSearchSols.includes(parseInt(searchTrimmed, 10))) || /\((1000|1059|1081)\)\s*$/.test(searchTrimmed);
+						if (isSearchExcluded) {
 							container.find("#pl-loading-donut, #pl-bs-loading-donut").hide();
 							tbody.html(`<tr><td colspan="5" style="padding: 40px 12px; text-align: center; font-size: 13px; color: #64748b;">No data available</td></tr>`);
 							container.find("#pl-bs-summary-body").html(`<tr><td colspan="5" style="padding: 40px 12px; text-align: center; font-size: 13px; color: #64748b;">No data available</td></tr>`);
-							console.log("[PL] Search 1000 excluded: No data available");
+							console.log("[PL] Search excluded SOL (1000/1059/1081): No data available");
 							return;
 						}
 						const cacheKey = dateVal + "|" + solVal + "|" + zonesVal;

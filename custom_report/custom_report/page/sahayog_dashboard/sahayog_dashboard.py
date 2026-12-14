@@ -7466,9 +7466,9 @@ def get_pl_schedule16_combined(report_date=None, sol_id=None, zones=None):
     params = ["%Schedule 16%", report_date, prev_month_end]
     select_prefix = [prev_month_end, report_date, report_date]
 
-    # SOL 1000 excluded from all figures (All view and its zone filter alike).
-    filters.append("sol_id NOT IN (%s, %s, %s)")
-    params.extend(["1000", "01000", "001000"])
+    # SOL 1000, 1059, 1081 excluded from all figures (All view and its zone filter alike).
+    filters.append("sol_id NOT IN (%s, %s, %s, %s, %s, %s, %s, %s, %s)")
+    params.extend(["1000", "01000", "001000", "1059", "01059", "001059", "1081", "01081", "001081"])
 
     # ---- zone filter -------------------------------------------------
     zone_list = []
@@ -7513,7 +7513,7 @@ def get_pl_schedule16_combined(report_date=None, sol_id=None, zones=None):
     if sol_id:
         val = str(sol_id).strip()
         if val.isdigit():
-            if val.lstrip("0") == "1000":
+            if val.lstrip("0") in ("1000", "1059", "1081"):
                 filters.append("1 = 0")
             else:
                 variants = sorted({val, val.lstrip("0") or val, val.zfill(4), val.zfill(5), val.zfill(6)})

@@ -1014,13 +1014,13 @@ def get_pl_summary(report_date=None, sol_id=None, zones=None):
 			report_date,
 			prev_prev_month_end,
 		]
-	# SOL 1000 excluded from all figures (All view and its zone filter alike).
-	filters.append("sol_id NOT IN (%s, %s, %s)")
-	params.extend(["1000", "01000", "001000"])
+	# SOL 1000, 1059, 1081 excluded from all figures (All view and its zone filter alike).
+	filters.append("sol_id NOT IN (%s, %s, %s, %s, %s, %s, %s, %s, %s)")
+	params.extend(["1000", "01000", "001000", "1059", "01059", "001059", "1081", "01081", "001081"])
 	if sol_id:
 		search_val = sol_id.strip()
 		if search_val.isdigit():
-			if search_val.lstrip("0") == "1000":
+			if search_val.lstrip("0") in ("1000", "1059", "1081"):
 				# SOL 1000 searched explicitly: no data (search-bar exclusion).
 				filters.append("1 = 0")
 			else:
@@ -1273,7 +1273,7 @@ def _get_fd_dd_collection_by_sol(report_date, sol_id=None, zones=None):
 
 	if sol_id:
 		search_val = sol_id.strip()
-		if search_val.isdigit() and search_val.lstrip("0") == "1000":
+		if search_val.isdigit() and search_val.lstrip("0") in ("1000", "1059", "1081"):
 			return {"total": 0.0, "fd": 0.0, "dd": 0.0, "products": {}}
 		if search_val:
 			matching_sols = set()
@@ -1387,7 +1387,7 @@ def _get_fd_dd_collection_by_sol(report_date, sol_id=None, zones=None):
 			if row.get("type") == "sol":
 				path = str(row.get("path") or "")
 				sol_value = path.rsplit("/", 1)[-1].strip()
-				if sol_value.lstrip("0") == "1000":
+				if sol_value.lstrip("0") in ("1000", "1059", "1081"):
 					continue
 				sol_variants = {sol_value, sol_value.lstrip("0")}
 				if matching_sols is not None and not (sol_variants & matching_sols):
@@ -1438,7 +1438,7 @@ def get_sahayog_branches_by_zones(zones=None):
 		SELECT name, sol_id, branch, zone
 		FROM `tabSahayog Branch`
 		WHERE UPPER(TRIM(zone)) IN ({placeholders})
-		  AND TRIM(sol_id) NOT IN ('1000', '01000', '001000')
+		  AND TRIM(sol_id) NOT IN ('1000', '01000', '001000', '1059', '01059', '001059', '1081', '01081', '001081')
 		ORDER BY zone, sol_id
 		""".format(placeholders=", ".join(["%s"] * len(normalized_zones))),
 		tuple(normalized_zones),
@@ -1542,13 +1542,13 @@ def get_balance_sheet_summary(report_date=None, sol_id=None, zones=None):
 		fy_start_str,
 		report_date_str,
 	]
-	# SOL 1000 excluded from all figures (All view and its zone filter alike).
-	filters.append("sol_id NOT IN (%s, %s, %s)")
-	params.extend(["1000", "01000", "001000"])
+	# SOL 1000, 1059, 1081 excluded from all figures (All view and its zone filter alike).
+	filters.append("sol_id NOT IN (%s, %s, %s, %s, %s, %s, %s, %s, %s)")
+	params.extend(["1000", "01000", "001000", "1059", "01059", "001059", "1081", "01081", "001081"])
 	if sol_id:
 		search_val = sol_id.strip()
 		if search_val.isdigit():
-			if search_val.lstrip("0") == "1000":
+			if search_val.lstrip("0") in ("1000", "1059", "1081"):
 				# SOL 1000 searched explicitly: no data (search-bar exclusion).
 				filters.append("1 = 0")
 			else:
