@@ -1406,6 +1406,47 @@ def _get_fd_dd_collection_by_sol(report_date, sol_id=None, zones=None):
 	}
 
 
+def _get_ytd_collection_by_sol(report_date_str, sol_id=None, zones=None):
+	"""Cumulative Collection from April 1 to selected month.
+
+	For each FY month (Apr..selected month), take that month's GL Wise
+	collection at its latest Product Wise Report date available in the
+	month (selected month capped at report_date), then sum by product.
+	Months with no Product Wise Report data contribute 0.
+	"""
+	import calendar
+
+	dt = frappe.utils.getdate(report_date_str)
+	fy_start = dt.replace(month=4, day=1) if dt.month >= 4 else dt.replace(year=dt.year - 1, month=4, day=1)
+
+	ytd_products = defaultdict(float)
+	current = fy_start
+	while current <= dt:
+		month_start = current.replace(day=1)
+		month_end = current.replace(day=calendar.monthrange(current.year, current.month)[1])
+		query_end = min(month_end, dt)
+		latest_date = frappe.db.sql(
+			"SELECT MAX(`date`) FROM `tabProduct Wise Report` WHERE `date` BETWEEN %s AND %s",
+			(month_start, query_end),
+		)[0][0]
+		if latest_date:
+			month_result = _get_fd_dd_collection_by_sol(str(latest_date)[:10], sol_id=sol_id, zones=zones)
+			for product, amount in (month_result.get("products") or {}).items():
+				ytd_products[product] += flt(amount)
+		if current.month == 12:
+			current = current.replace(year=current.year + 1, month=1)
+		else:
+			current = current.replace(month=current.month + 1)
+
+	products = dict(ytd_products)
+	return {
+		"total": products.get("FD", 0.0) + products.get("DD", 0.0),
+		"fd": products.get("FD", 0.0),
+		"dd": products.get("DD", 0.0),
+		"products": products,
+	}
+
+
 @frappe.whitelist()
 def get_sahayog_branches_by_zones(zones=None):
 	"""Branches from Sahayog Branch for the selected zone(s) (Sahayog Branch.zone field).
@@ -1703,8 +1744,11 @@ def get_balance_sheet_summary(report_date=None, sol_id=None, zones=None):
 	if 3 in schedules:
 		collection_result = _get_fd_dd_collection_by_sol(report_date_str, sol_id=sol_id, zones=zones)
 		product_collection = collection_result.get("products", {})
+		ytd_collection_result = _get_ytd_collection_by_sol(report_date_str, sol_id=sol_id, zones=zones)
+		ytd_product_collection = ytd_collection_result.get("products", {})
 		deposit_entry = schedules[3]
 		deposit_total = 0.0
+		deposit_ytd_total = 0.0
 		product_keys_by_sub_serial = {
 			# "1" Current Deposit and "2" Saving Deposit intentionally
 			# have no collection mapping: their Collection is always 0.
@@ -1723,13 +1767,18 @@ def get_balance_sheet_summary(report_date=None, sol_id=None, zones=None):
 			if sub_serial in ("1", "2"):
 				# 1. Current Deposit / 2. Saving Deposit: Collection is 0 only.
 				sub["collection"] = 0.0
+				sub["ytd_collection"] = 0.0
 				continue
 			product_keys = product_keys_by_sub_serial.get(sub_serial, ())
 			if product_keys:
 				sub_collection = sum(flt(product_collection.get(product, 0.0)) for product in product_keys)
 				sub["collection"] = sub_collection
 				deposit_total += sub_collection
+				sub_ytd_collection = sum(flt(ytd_product_collection.get(product, 0.0)) for product in product_keys)
+				sub["ytd_collection"] = sub_ytd_collection
+				deposit_ytd_total += sub_ytd_collection
 		deposit_entry["collection"] = deposit_total
+		deposit_entry["ytd_collection"] = deposit_ytd_total
 
 	def _natural_sub_schedule_key(value):
 		# Sort numbered sub-schedules as 1,2,...,10 (not lexicographic 1,10,2).
