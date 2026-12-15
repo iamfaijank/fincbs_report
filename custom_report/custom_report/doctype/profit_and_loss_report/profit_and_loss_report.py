@@ -986,21 +986,32 @@ def get_pl_summary(report_date=None, sol_id=None, zones=None):
 		prev_month_end = month_start - _dt.timedelta(days=1)
 		prev_month_start = prev_month_end.replace(day=1)
 		prev_prev_month_end = prev_month_start - _dt.timedelta(days=1)
+		fy_start = dt.replace(month=4, day=1) if dt.month >= 4 else dt.replace(year=dt.year - 1, month=4, day=1)
+		fy_month_ends = []
+		_cursor = fy_start
+		while _cursor <= dt:
+			import calendar as _calendar
+
+			_month_end = _cursor.replace(day=_calendar.monthrange(_cursor.year, _cursor.month)[1])
+			fy_month_ends.append(min(_month_end, dt))
+			if _cursor.month == 12:
+				_cursor = _cursor.replace(year=_cursor.year + 1, month=1)
+			else:
+				_cursor = _cursor.replace(month=_cursor.month + 1)
 		filters.append("report_date BETWEEN %s AND %s")
-		params.extend([prev_prev_month_end, report_date])
+		params.extend([fy_start, report_date])
 		yearly_select = "SUM(CASE WHEN report_date = %s THEN balance ELSE 0 END) AS yearly_balance"
 		monthly_select = (
 			"SUM(CASE WHEN report_date = %s THEN balance ELSE 0 END)"
 			" - SUM(CASE WHEN report_date = %s THEN balance ELSE 0 END)"
 			" AS monthly_balance"
 		)
-		# Commission & Salary Expenses (Schedule 16): full previous month + this month,
-		# i.e. balance(report_date) - balance(day before previous month).
+		# Commission & Salary Expenses (Schedule 16) only: Yearly = sum of month-end
+		# balances from April 1 to selected month (their month-end balance is that
+		# month's total). Monthly = balance at selected date (see assignment below).
 		combined_select = (
-			"SUM(CASE WHEN schedule LIKE %s AND sub_schedule IN (%s, %s) THEN"
-			" (CASE WHEN report_date = %s THEN balance"
-			"  WHEN report_date = %s THEN 0 - balance"
-			"  ELSE 0 END)"
+			"SUM(CASE WHEN (schedule LIKE %s OR schedule LIKE %s) AND (sub_schedule LIKE %s OR sub_schedule LIKE %s)"
+			f" AND report_date IN ({', '.join(['%s'] * len(fy_month_ends))}) THEN balance"
 			" ELSE 0 END) AS combined_balance"
 		)
 		combined_enabled = True
@@ -1008,12 +1019,11 @@ def get_pl_summary(report_date=None, sol_id=None, zones=None):
 			report_date,
 			prev_month_end,
 			report_date,
+			"%Operating Expenses%",
 			"%Schedule 16%",
-			COMBINED_SUB_SCHEDULES[0],
-			COMBINED_SUB_SCHEDULES[1],
-			report_date,
-			prev_prev_month_end,
-		]
+			"%Salary Expenses%",
+			"%Commission Expenses%",
+		] + fy_month_ends
 	# SOL 1000, 1059, 1081 excluded from all figures (All view and its zone filter alike).
 	filters.append("sol_id NOT IN (%s, %s, %s, %s, %s, %s, %s, %s, %s)")
 	params.extend(["1000", "01000", "001000", "1059", "01059", "001059", "1081", "01081", "001081"])
@@ -1169,14 +1179,15 @@ def get_pl_summary(report_date=None, sol_id=None, zones=None):
 		is_salary = (num == 16)
 		sub_name = (r.sub_schedule or "").strip()
 		# Commission / Salary Expenses in Schedule 16 -> prev month total + this month total
+		sub_name_normalized = re.sub(r"^\d+\s*", "", sub_name.lower()).strip()
 		is_combined = (
 			combined_enabled
 			and is_salary
-			and sub_name.lower() in combined_names
+			and sub_name_normalized in combined_names
 		)
 		if is_combined:
 			total_balance = flt(r.combined_balance)
-			monthly_balance = flt(r.combined_balance)
+			monthly_balance = flt(r.yearly_balance)
 		elif is_salary:
 			total_balance = flt(r.yearly_balance)
 			monthly_balance = flt(r.monthly_balance)

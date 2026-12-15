@@ -7438,16 +7438,13 @@ def get_pl_schedule16_combined(report_date=None, sol_id=None, zones=None):
     """Schedule 16 (Operating Expenses) - Commission & Salary Expenses.
 
     Returns, keyed by lower-case sub-schedule name:
-        "combined" : previous month total + this month total (SUM of both months)
+        "combined" : sum of month-end balances from April 1 to selected month
                      -> Yearly Amount
         "month"    : this month's own value = balance(report_date)
                      -> Monthly Amount
 
-    previous month total + this month total
-        = balance(prev_month_end) + balance(report_date)
-
-    this month's own value
-        = balance(report_date)
+    Month-end balance for these sub-schedules is that month's total, so
+    April-to-date sum = SUM(balance at each FY month-end Apr..selected).
     """
     import datetime as _dt
 
@@ -7458,13 +7455,26 @@ def get_pl_schedule16_combined(report_date=None, sol_id=None, zones=None):
     month_start = dt.replace(day=1)
     prev_month_end = month_start - _dt.timedelta(days=1)
 
+    import calendar as _calendar
+
+    fy_start = dt.replace(month=4, day=1) if dt.month >= 4 else dt.replace(year=dt.year - 1, month=4, day=1)
+    fy_month_ends = []
+    _cursor = fy_start
+    while _cursor <= dt:
+        _month_end = _cursor.replace(day=_calendar.monthrange(_cursor.year, _cursor.month)[1])
+        fy_month_ends.append(min(_month_end, dt))
+        if _cursor.month == 12:
+            _cursor = _cursor.replace(year=_cursor.year + 1, month=1)
+        else:
+            _cursor = _cursor.replace(month=_cursor.month + 1)
+
     filters = [
-        "COALESCE(schedule, '') LIKE %s",
-        "sub_schedule IN ('Commission Expenses', 'Commission Expense', 'Salary Expenses')",
-        "report_date IN (%s, %s)",
+        "(COALESCE(schedule, '') LIKE %s OR COALESCE(schedule, '') LIKE %s)",
+        "(sub_schedule LIKE %s OR sub_schedule LIKE %s)",
+        "report_date IN ({})".format(", ".join(["%s"] * len(fy_month_ends))),
     ]
-    params = ["%Schedule 16%", report_date, prev_month_end]
-    select_prefix = [prev_month_end, report_date, report_date]
+    params = ["%Operating Expenses%", "%Schedule 16%", "%Salary Expenses%", "%Commission Expenses%"] + fy_month_ends
+    select_prefix = fy_month_ends + [report_date]
 
     # SOL 1000, 1059, 1081 excluded from all figures (All view and its zone filter alike).
     filters.append("sol_id NOT IN (%s, %s, %s, %s, %s, %s, %s, %s, %s)")
@@ -7563,13 +7573,12 @@ def get_pl_schedule16_combined(report_date=None, sol_id=None, zones=None):
     rows = frappe.db.sql(
         """
         SELECT sub_schedule,
-               SUM(CASE WHEN report_date = %s THEN balance ELSE 0 END)
-             + SUM(CASE WHEN report_date = %s THEN balance ELSE 0 END) AS combined_balance,
+               SUM(CASE WHEN report_date IN ({fy_month_placeholders}) THEN balance ELSE 0 END) AS combined_balance,
                SUM(CASE WHEN report_date = %s THEN balance ELSE 0 END) AS month_balance
         FROM `tabProfit and Loss Report`
         WHERE {conditions}
         GROUP BY sub_schedule
-        """.format(conditions=" AND ".join(filters)),
+        """.format(conditions=" AND ".join(filters), fy_month_placeholders=", ".join(["%s"] * len(fy_month_ends))),
         tuple(select_prefix + params),
         as_dict=True,
     )
