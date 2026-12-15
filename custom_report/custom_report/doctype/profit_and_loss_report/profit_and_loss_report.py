@@ -986,21 +986,32 @@ def get_pl_summary(report_date=None, sol_id=None, zones=None):
 		prev_month_end = month_start - _dt.timedelta(days=1)
 		prev_month_start = prev_month_end.replace(day=1)
 		prev_prev_month_end = prev_month_start - _dt.timedelta(days=1)
+		fy_start = dt.replace(month=4, day=1) if dt.month >= 4 else dt.replace(year=dt.year - 1, month=4, day=1)
+		fy_month_ends = []
+		_cursor = fy_start
+		while _cursor <= dt:
+			import calendar as _calendar
+
+			_month_end = _cursor.replace(day=_calendar.monthrange(_cursor.year, _cursor.month)[1])
+			fy_month_ends.append(min(_month_end, dt))
+			if _cursor.month == 12:
+				_cursor = _cursor.replace(year=_cursor.year + 1, month=1)
+			else:
+				_cursor = _cursor.replace(month=_cursor.month + 1)
 		filters.append("report_date BETWEEN %s AND %s")
-		params.extend([prev_prev_month_end, report_date])
+		params.extend([fy_start, report_date])
 		yearly_select = "SUM(CASE WHEN report_date = %s THEN balance ELSE 0 END) AS yearly_balance"
 		monthly_select = (
 			"SUM(CASE WHEN report_date = %s THEN balance ELSE 0 END)"
 			" - SUM(CASE WHEN report_date = %s THEN balance ELSE 0 END)"
 			" AS monthly_balance"
 		)
-		# Commission & Salary Expenses (Schedule 16): full previous month + this month,
-		# i.e. balance(report_date) - balance(day before previous month).
+		# Commission & Salary Expenses (Schedule 16) only: Yearly = sum of month-end
+		# balances from April 1 to selected month (their month-end balance is that
+		# month's total). Monthly = balance at selected date (see assignment below).
 		combined_select = (
-			"SUM(CASE WHEN schedule LIKE %s AND sub_schedule IN (%s, %s) THEN"
-			" (CASE WHEN report_date = %s THEN balance"
-			"  WHEN report_date = %s THEN 0 - balance"
-			"  ELSE 0 END)"
+			"SUM(CASE WHEN (schedule LIKE %s OR schedule LIKE %s) AND (sub_schedule LIKE %s OR sub_schedule LIKE %s)"
+			f" AND report_date IN ({', '.join(['%s'] * len(fy_month_ends))}) THEN balance"
 			" ELSE 0 END) AS combined_balance"
 		)
 		combined_enabled = True
@@ -1008,19 +1019,25 @@ def get_pl_summary(report_date=None, sol_id=None, zones=None):
 			report_date,
 			prev_month_end,
 			report_date,
+			"%Operating Expenses%",
 			"%Schedule 16%",
-			COMBINED_SUB_SCHEDULES[0],
-			COMBINED_SUB_SCHEDULES[1],
-			report_date,
-			prev_prev_month_end,
-		]
+			"%Salary Expenses%",
+			"%Commission Expenses%",
+		] + fy_month_ends
+	# SOL 1000, 1059, 1081 excluded from all figures (All view and its zone filter alike).
+	filters.append("sol_id NOT IN (%s, %s, %s, %s, %s, %s, %s, %s, %s)")
+	params.extend(["1000", "01000", "001000", "1059", "01059", "001059", "1081", "01081", "001081"])
 	if sol_id:
 		search_val = sol_id.strip()
 		if search_val.isdigit():
-			exact_sols = {search_val, search_val.lstrip("0"), search_val.zfill(4), search_val.zfill(5), search_val.zfill(6)}
-			placeholders = ", ".join(["%s"] * len(exact_sols))
-			filters.append(f"sol_id IN ({placeholders})")
-			params.extend(list(exact_sols))
+			if search_val.lstrip("0") in ("1000", "1059", "1081"):
+				# SOL 1000 searched explicitly: no data (search-bar exclusion).
+				filters.append("1 = 0")
+			else:
+				exact_sols = {search_val, search_val.lstrip("0"), search_val.zfill(4), search_val.zfill(5), search_val.zfill(6)}
+				placeholders = ", ".join(["%s"] * len(exact_sols))
+				filters.append(f"sol_id IN ({placeholders})")
+				params.extend(list(exact_sols))
 		else:
 			matched_branches = frappe.db.sql(
 				"""
@@ -1067,16 +1084,19 @@ def get_pl_summary(report_date=None, sol_id=None, zones=None):
 		elif isinstance(zones, (list, tuple)):
 			zone_list = [z for z in zones if z and str(z).lower() != "all"]
 
-	if zone_list:
+	normalized_zones = [str(z).strip().upper() for z in zone_list if str(z).strip()]
+	if normalized_zones:
 		branches = frappe.db.sql(
 			"""
-			SELECT DISTINCT name, sol_id
+			SELECT DISTINCT name, sol_id, branch
 			FROM `tabSahayog Branch`
-			WHERE zone IN ({placeholders})
-			""".format(placeholders=", ".join(["%s"] * len(zone_list))),
-			tuple(zone_list),
+			WHERE UPPER(TRIM(zone)) IN ({placeholders})
+			ORDER BY sol_id
+			""".format(placeholders=", ".join(["%s"] * len(normalized_zones))),
+			tuple(normalized_zones),
 			as_dict=True,
 		)
+		print(f"[PL Zone Filter] zones={zone_list} normalized={normalized_zones} branches_from_Sahayog_Branch_zone={[(str(b.sol_id or b.name), b.branch) for b in branches]}", flush=True)
 		matching_sols = set()
 		for b in branches:
 			if b.name:
@@ -1159,14 +1179,15 @@ def get_pl_summary(report_date=None, sol_id=None, zones=None):
 		is_salary = (num == 16)
 		sub_name = (r.sub_schedule or "").strip()
 		# Commission / Salary Expenses in Schedule 16 -> prev month total + this month total
+		sub_name_normalized = re.sub(r"^\d+\s*", "", sub_name.lower()).strip()
 		is_combined = (
 			combined_enabled
 			and is_salary
-			and sub_name.lower() in combined_names
+			and sub_name_normalized in combined_names
 		)
 		if is_combined:
 			total_balance = flt(r.combined_balance)
-			monthly_balance = flt(r.combined_balance)
+			monthly_balance = flt(r.yearly_balance)
 		elif is_salary:
 			total_balance = flt(r.yearly_balance)
 			monthly_balance = flt(r.monthly_balance)
@@ -1263,6 +1284,8 @@ def _get_fd_dd_collection_by_sol(report_date, sol_id=None, zones=None):
 
 	if sol_id:
 		search_val = sol_id.strip()
+		if search_val.isdigit() and search_val.lstrip("0") in ("1000", "1059", "1081"):
+			return {"total": 0.0, "fd": 0.0, "dd": 0.0, "products": {}}
 		if search_val:
 			matching_sols = set()
 			if search_val.isdigit():
@@ -1308,18 +1331,19 @@ def _get_fd_dd_collection_by_sol(report_date, sol_id=None, zones=None):
 		else:
 			zone_list = []
 
-		if zone_list:
+		normalized_zones = [str(z).strip().upper() for z in zone_list if str(z).strip()]
+		if normalized_zones:
 			branches = frappe.db.sql(
 				"""
-				SELECT DISTINCT name, sol_id
+				SELECT DISTINCT name, sol_id, branch
 				FROM `tabSahayog Branch`
-				WHERE zone IN ({placeholders})
-				""".format(placeholders=", ".join(["%s"] * len(zone_list))),
-				tuple(zone_list),
+				WHERE UPPER(TRIM(zone)) IN ({placeholders})
+				ORDER BY sol_id
+				""".format(placeholders=", ".join(["%s"] * len(normalized_zones))),
+				tuple(normalized_zones),
 				as_dict=True,
 			)
-			if matching_sols is None:
-				matching_sols = set()
+			print(f"[PL Zone Filter] (Collection) zones={zone_list} normalized={normalized_zones} branches_from_Sahayog_Branch_zone={[(str(b.sol_id or b.name), b.branch) for b in branches]}", flush=True)
 			zone_sols = set()
 			for branch in branches:
 				if branch.name:
@@ -1374,6 +1398,8 @@ def _get_fd_dd_collection_by_sol(report_date, sol_id=None, zones=None):
 			if row.get("type") == "sol":
 				path = str(row.get("path") or "")
 				sol_value = path.rsplit("/", 1)[-1].strip()
+				if sol_value.lstrip("0") in ("1000", "1059", "1081"):
+					continue
 				sol_variants = {sol_value, sol_value.lstrip("0")}
 				if matching_sols is not None and not (sol_variants & matching_sols):
 					continue
@@ -1389,6 +1415,122 @@ def _get_fd_dd_collection_by_sol(report_date, sol_id=None, zones=None):
 		"dd": products_totals.get("DD", 0.0),
 		"products": products_totals,
 	}
+
+
+def _get_ytd_collection_by_sol(report_date_str, sol_id=None, zones=None):
+	"""Cumulative Collection from April 1 to selected month.
+
+	For each FY month (Apr..selected month), take that month's GL Wise
+	collection at its latest Product Wise Report date available in the
+	month (selected month capped at report_date), then sum by product.
+	Months with no Product Wise Report data contribute 0.
+	"""
+	import calendar
+
+	dt = frappe.utils.getdate(report_date_str)
+	fy_start = dt.replace(month=4, day=1) if dt.month >= 4 else dt.replace(year=dt.year - 1, month=4, day=1)
+
+	ytd_products = defaultdict(float)
+	current = fy_start
+	while current <= dt:
+		month_start = current.replace(day=1)
+		month_end = current.replace(day=calendar.monthrange(current.year, current.month)[1])
+		query_end = min(month_end, dt)
+		latest_date = frappe.db.sql(
+			"SELECT MAX(`date`) FROM `tabProduct Wise Report` WHERE `date` BETWEEN %s AND %s",
+			(month_start, query_end),
+		)[0][0]
+		if latest_date:
+			month_result = _get_fd_dd_collection_by_sol(str(latest_date)[:10], sol_id=sol_id, zones=zones)
+			for product, amount in (month_result.get("products") or {}).items():
+				ytd_products[product] += flt(amount)
+		if current.month == 12:
+			current = current.replace(year=current.year + 1, month=1)
+		else:
+			current = current.replace(month=current.month + 1)
+
+	products = dict(ytd_products)
+	return {
+		"total": products.get("FD", 0.0) + products.get("DD", 0.0),
+		"fd": products.get("FD", 0.0),
+		"dd": products.get("DD", 0.0),
+		"products": products,
+	}
+
+
+@frappe.whitelist()
+def get_sahayog_branches_by_zones(zones=None):
+	"""Branches from Sahayog Branch for the selected zone(s) (Sahayog Branch.zone field).
+
+	Used by Profit and Loss Report zone filter to show/console matching SOL IDs.
+	Returns [{name, sol_id, branch, zone}] ordered by zone, sol_id.
+	"""
+	import json
+
+	zone_list = []
+	if zones:
+		if isinstance(zones, str):
+			try:
+				parsed = json.loads(zones)
+				if isinstance(parsed, list):
+					zone_list = [z for z in parsed if z and str(z).lower() != "all"]
+				elif parsed and str(parsed).lower() != "all":
+					zone_list = [str(parsed)]
+			except Exception:
+				zone_list = [z.strip() for z in zones.split(",") if z.strip() and z.strip().lower() != "all"]
+		elif isinstance(zones, (list, tuple)):
+			zone_list = [z for z in zones if z and str(z).lower() != "all"]
+
+	normalized_zones = [str(z).strip().upper() for z in zone_list if str(z).strip()]
+	if not normalized_zones:
+		return []
+
+	branches = frappe.db.sql(
+		"""
+		SELECT name, sol_id, branch, zone
+		FROM `tabSahayog Branch`
+		WHERE UPPER(TRIM(zone)) IN ({placeholders})
+		  AND TRIM(sol_id) NOT IN ('1000', '01000', '001000', '1059', '01059', '001059', '1081', '01081', '001081')
+		ORDER BY zone, sol_id
+		""".format(placeholders=", ".join(["%s"] * len(normalized_zones))),
+		tuple(normalized_zones),
+		as_dict=True,
+	)
+
+	# Respect Report Preference restrictions, same as PL summaries.
+	try:
+		from custom_report.custom_report.page.sahayog_dashboard.sahayog_dashboard import (
+			get_permitted_sol_ids_for_user,
+			get_user_report_permissions,
+		)
+
+		perms = get_user_report_permissions(frappe.session.user)
+		if perms.get("is_restricted"):
+			permitted = get_permitted_sol_ids_for_user(perms)
+			if permitted is not None:
+				permitted_set = set()
+				for sol in permitted or []:
+					value = str(sol).strip()
+					permitted_set.add(value)
+					permitted_set.add(value.lstrip("0"))
+				branches = [
+					b for b in branches
+					if {str(b.sol_id or "").strip(), str(b.sol_id or "").strip().lstrip("0"), str(b.name or "").strip(), str(b.name or "").strip().lstrip("0")} & permitted_set
+				]
+	except Exception:
+		pass
+
+	result = [
+		{
+			"name": b.get("name"),
+			"sol_id": str(b.get("sol_id") or b.get("name") or "").strip(),
+			"branch": b.get("branch"),
+			"zone": b.get("zone"),
+		}
+		for b in branches
+	]
+	print(f"[PL Zone Filter] get_sahayog_branches_by_zones zones={zone_list} normalized={normalized_zones} branches={[(b['sol_id'], b['branch']) for b in result]}", flush=True)
+	return result
 
 
 @frappe.whitelist()
@@ -1452,13 +1594,20 @@ def get_balance_sheet_summary(report_date=None, sol_id=None, zones=None):
 		fy_start_str,
 		report_date_str,
 	]
+	# SOL 1000, 1059, 1081 excluded from all figures (All view and its zone filter alike).
+	filters.append("sol_id NOT IN (%s, %s, %s, %s, %s, %s, %s, %s, %s)")
+	params.extend(["1000", "01000", "001000", "1059", "01059", "001059", "1081", "01081", "001081"])
 	if sol_id:
 		search_val = sol_id.strip()
 		if search_val.isdigit():
-			exact_sols = {search_val, search_val.lstrip("0"), search_val.zfill(4), search_val.zfill(5), search_val.zfill(6)}
-			placeholders = ", ".join(["%s"] * len(exact_sols))
-			filters.append(f"sol_id IN ({placeholders})")
-			params.extend(list(exact_sols))
+			if search_val.lstrip("0") in ("1000", "1059", "1081"):
+				# SOL 1000 searched explicitly: no data (search-bar exclusion).
+				filters.append("1 = 0")
+			else:
+				exact_sols = {search_val, search_val.lstrip("0"), search_val.zfill(4), search_val.zfill(5), search_val.zfill(6)}
+				placeholders = ", ".join(["%s"] * len(exact_sols))
+				filters.append(f"sol_id IN ({placeholders})")
+				params.extend(list(exact_sols))
 		else:
 			matched_branches = frappe.db.sql(
 				"""
@@ -1505,16 +1654,19 @@ def get_balance_sheet_summary(report_date=None, sol_id=None, zones=None):
 		elif isinstance(zones, (list, tuple)):
 			zone_list = [z for z in zones if z and str(z).lower() != "all"]
 
-	if zone_list:
+	normalized_zones = [str(z).strip().upper() for z in zone_list if str(z).strip()]
+	if normalized_zones:
 		branches = frappe.db.sql(
 			"""
-			SELECT DISTINCT name, sol_id
+			SELECT DISTINCT name, sol_id, branch
 			FROM `tabSahayog Branch`
-			WHERE zone IN ({placeholders})
-			""".format(placeholders=", ".join(["%s"] * len(zone_list))),
-			tuple(zone_list),
+			WHERE UPPER(TRIM(zone)) IN ({placeholders})
+			ORDER BY sol_id
+			""".format(placeholders=", ".join(["%s"] * len(normalized_zones))),
+			tuple(normalized_zones),
 			as_dict=True,
 		)
+		print(f"[PL Zone Filter] zones={zone_list} normalized={normalized_zones} branches_from_Sahayog_Branch_zone={[(str(b.sol_id or b.name), b.branch) for b in branches]}", flush=True)
 		matching_sols = set()
 		for b in branches:
 			if b.name:
@@ -1603,8 +1755,11 @@ def get_balance_sheet_summary(report_date=None, sol_id=None, zones=None):
 	if 3 in schedules:
 		collection_result = _get_fd_dd_collection_by_sol(report_date_str, sol_id=sol_id, zones=zones)
 		product_collection = collection_result.get("products", {})
+		ytd_collection_result = _get_ytd_collection_by_sol(report_date_str, sol_id=sol_id, zones=zones)
+		ytd_product_collection = ytd_collection_result.get("products", {})
 		deposit_entry = schedules[3]
 		deposit_total = 0.0
+		deposit_ytd_total = 0.0
 		product_keys_by_sub_serial = {
 			# "1" Current Deposit and "2" Saving Deposit intentionally
 			# have no collection mapping: their Collection is always 0.
@@ -1623,13 +1778,18 @@ def get_balance_sheet_summary(report_date=None, sol_id=None, zones=None):
 			if sub_serial in ("1", "2"):
 				# 1. Current Deposit / 2. Saving Deposit: Collection is 0 only.
 				sub["collection"] = 0.0
+				sub["ytd_collection"] = 0.0
 				continue
 			product_keys = product_keys_by_sub_serial.get(sub_serial, ())
 			if product_keys:
 				sub_collection = sum(flt(product_collection.get(product, 0.0)) for product in product_keys)
 				sub["collection"] = sub_collection
 				deposit_total += sub_collection
+				sub_ytd_collection = sum(flt(ytd_product_collection.get(product, 0.0)) for product in product_keys)
+				sub["ytd_collection"] = sub_ytd_collection
+				deposit_ytd_total += sub_ytd_collection
 		deposit_entry["collection"] = deposit_total
+		deposit_entry["ytd_collection"] = deposit_ytd_total
 
 	def _natural_sub_schedule_key(value):
 		# Sort numbered sub-schedules as 1,2,...,10 (not lexicographic 1,10,2).

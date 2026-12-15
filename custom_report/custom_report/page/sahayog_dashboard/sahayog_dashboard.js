@@ -8391,6 +8391,7 @@ class DrishtiDashboard {
 							<thead>
 								<tr>
 									<th style="background: #f1f5f9; padding: 10px 12px; border-bottom: 1px solid #cbd5e1; font-weight: 600; font-size: 12px; color: #475569; text-transform: uppercase; letter-spacing: 0.5px; text-align: left;">Deposits</th>
+									<th style="background: #f1f5f9; padding: 10px 12px; border-bottom: 1px solid #cbd5e1; font-weight: 600; font-size: 12px; color: #475569; text-transform: uppercase; letter-spacing: 0.5px; text-align: right; width: 140px;">YTD Collection</th>
 									<th style="background: #f1f5f9; padding: 10px 12px; border-bottom: 1px solid #cbd5e1; font-weight: 600; font-size: 12px; color: #475569; text-transform: uppercase; letter-spacing: 0.5px; text-align: right; width: 140px;">Collection</th>
 									<th style="background: #f1f5f9; padding: 10px 12px; border-bottom: 1px solid #cbd5e1; font-weight: 600; font-size: 12px; color: #475569; text-transform: uppercase; letter-spacing: 0.5px; text-align: right; width: 220px;">EOP</th>
 									<th style="background: #f1f5f9; padding: 10px 12px; border-bottom: 1px solid #cbd5e1; font-weight: 600; font-size: 12px; color: #475569; text-transform: uppercase; letter-spacing: 0.5px; text-align: right; width: 140px;">Monthly Average</th>
@@ -8469,6 +8470,36 @@ class DrishtiDashboard {
 						const dateVal = container.find("#pl-date-filter").val() || "";
 						const solVal = rawPlSearch();
 						const zonesVal = JSON.stringify(self.selectedMisZones || []);
+						console.log("[PL] Zone filter:", zonesVal, "| SOL:", solVal, "| Date:", dateVal);
+						if (self.selectedMisZones && self.selectedMisZones.length) {
+							const cachedZoneBranches = self._plZoneBranchCache && self._plZoneBranchCache.key === zonesVal ? self._plZoneBranchCache.branches : null;
+							if (cachedZoneBranches) {
+								console.log("[PL] Sahayog Branch.zone SOL IDs:", cachedZoneBranches.map((b) => b.sol_id), cachedZoneBranches);
+							} else {
+								frappe.call({
+									method: "custom_report.custom_report.doctype.profit_and_loss_report.profit_and_loss_report.get_sahayog_branches_by_zones",
+									args: { zones: zonesVal },
+									callback: function (r) {
+										const branches = (r && r.message) || [];
+										self._plZoneBranchCache = { key: zonesVal, branches };
+										self._plZoneBranchCount = branches.length;
+										console.log("[PL] Sahayog Branch.zone SOL IDs:", branches.map((b) => b.sol_id), branches);
+									},
+								});
+							}
+						} else {
+							console.log("[PL] Sahayog Branch.zone SOL IDs: [] (no zone selected)");
+						}
+						const searchTrimmed = String(solVal || "").trim();
+						const excludedSearchSols = [1000, 1059, 1081];
+						const isSearchExcluded = (/^\d+$/.test(searchTrimmed) && excludedSearchSols.includes(parseInt(searchTrimmed, 10))) || /\((1000|1059|1081)\)\s*$/.test(searchTrimmed);
+						if (isSearchExcluded) {
+							container.find("#pl-loading-donut, #pl-bs-loading-donut").hide();
+							tbody.html(`<tr><td colspan="5" style="padding: 40px 12px; text-align: center; font-size: 13px; color: #64748b;">No data available</td></tr>`);
+							container.find("#pl-bs-summary-body").html(`<tr><td colspan="6" style="padding: 40px 12px; text-align: center; font-size: 13px; color: #64748b;">No data available</td></tr>`);
+							console.log("[PL] Search excluded SOL (1000/1059/1081): No data available");
+							return;
+						}
 						const cacheKey = dateVal + "|" + solVal + "|" + zonesVal;
 						self.plCache = self.plCache || {};
 						self.plCombinedCache = self.plCombinedCache || {};
@@ -8582,7 +8613,7 @@ class DrishtiDashboard {
 						if (bsTbody.length) {
 							const bsRows = Array.isArray(self.plBsData) ? self.plBsData : [];
 							if (!bsRows.length) {
-								bsTbody.html('<tr><td colspan="5" style="padding: 20px 12px; text-align: center; font-size: 13px; color: #64748b;">No data</td></tr>');
+								bsTbody.html('<tr><td colspan="6" style="padding: 20px 12px; text-align: center; font-size: 13px; color: #64748b;">No data</td></tr>');
 							} else {
 								self.plBsCollapsed = self.plBsCollapsed || {};
 								let bhtml = "";
@@ -8591,7 +8622,7 @@ class DrishtiDashboard {
 									bhtml += `
 										<tr class="pl-bs-sch-row" data-sch="${sch.schedule_number}" style="cursor: pointer;">
 											<td style="padding: 9px 12px; background: #f8fafc; border-bottom: 1px solid #e2e8f0; font-weight: 700; font-size: 12px; color: #1b263b;"><span class="sch-caret" style="display: inline-block; width: 14px;">${collapsed ? "▸" : "▾"}</span>${sch.schedule || ""}</td>
-											<td style="padding: 9px 12px; background: #f8fafc; border-bottom: 1px solid #e2e8f0; font-weight: 700; font-size: 12px; color: #1b263b; text-align: right;">${sch.collection != null ? fmt(sch.collection) : (sch.total_collection != null ? fmt(sch.total_collection) : "-")}</td><td style="padding: 9px 12px; background: #f8fafc; border-bottom: 1px solid #e2e8f0; font-weight: 700; font-size: 12px; color: #1b263b; text-align: right;">${fmt(sch.total_balance)}</td>
+											<td style="padding: 9px 12px; background: #f8fafc; border-bottom: 1px solid #e2e8f0; font-weight: 700; font-size: 12px; color: #1b263b; text-align: right;">${sch.ytd_collection != null ? fmt(sch.ytd_collection) : "-"}</td><td style="padding: 9px 12px; background: #f8fafc; border-bottom: 1px solid #e2e8f0; font-weight: 700; font-size: 12px; color: #1b263b; text-align: right;">${sch.collection != null ? fmt(sch.collection) : (sch.total_collection != null ? fmt(sch.total_collection) : "-")}</td><td style="padding: 9px 12px; background: #f8fafc; border-bottom: 1px solid #e2e8f0; font-weight: 700; font-size: 12px; color: #1b263b; text-align: right;">${fmt(sch.total_balance)}</td>
 											<td style="padding: 9px 12px; background: #f8fafc; border-bottom: 1px solid #e2e8f0; font-weight: 700; font-size: 12px; color: #1b263b; text-align: right;">${fmt(sch.avg_balance)}</td>
 											<td style="padding: 9px 12px; background: #f8fafc; border-bottom: 1px solid #e2e8f0; font-weight: 700; font-size: 12px; color: #1b263b; text-align: right;">${fmt(sch.yearly_avg_balance)}</td>
 										</tr>`;
@@ -8599,7 +8630,7 @@ class DrishtiDashboard {
 										bhtml += `
 											<tr class="pl-bs-sub-row" data-sch="${sch.schedule_number}" style="${collapsed ? "display: none; " : ""}">
 												<td style="padding: 7px 12px 7px 28px; border-bottom: 1px solid #f1f5f9; font-size: 12px; color: #334155;">${sub.sub_schedule || "-"}</td>
-												<td style="padding: 7px 12px; border-bottom: 1px solid #f1f5f9; font-size: 12px; color: #334155; text-align: right;">${sub.collection != null ? fmt(sub.collection) : (sub.total_collection != null ? fmt(sub.total_collection) : "-")}</td><td style="padding: 7px 12px; border-bottom: 1px solid #f1f5f9; font-size: 12px; color: #334155; text-align: right;">${fmt(sub.total_balance)}</td>
+												<td style="padding: 7px 12px; border-bottom: 1px solid #f1f5f9; font-size: 12px; color: #334155; text-align: right;">${sub.ytd_collection != null ? fmt(sub.ytd_collection) : "-"}</td><td style="padding: 7px 12px; border-bottom: 1px solid #f1f5f9; font-size: 12px; color: #334155; text-align: right;">${sub.collection != null ? fmt(sub.collection) : (sub.total_collection != null ? fmt(sub.total_collection) : "-")}</td><td style="padding: 7px 12px; border-bottom: 1px solid #f1f5f9; font-size: 12px; color: #334155; text-align: right;">${fmt(sub.total_balance)}</td>
 												<td style="padding: 7px 12px; border-bottom: 1px solid #f1f5f9; font-size: 12px; color: #334155; text-align: right;">${fmt(sub.avg_balance)}</td>
 												<td style="padding: 7px 12px; border-bottom: 1px solid #f1f5f9; font-size: 12px; color: #334155; text-align: right;">${fmt(sub.yearly_avg_balance)}</td>
 											</tr>`;
@@ -8688,15 +8719,29 @@ class DrishtiDashboard {
 								const plMonthlyAmt = (Number(sch.monthly_balance) || 0) + tpMonthly;
 								const scheduleName = String(sch.schedule || "").trim().toLowerCase();
 								const isIntIncOnLoans = sch.schedule_number === 13 && scheduleName === "int inc on loans";
-								// Exclude Transfer Pricing Interest from yield numerator for Int Inc on Loans only.
-								const plYearlyAmtForYield = isIntIncOnLoans ? (Number(sch.total_balance) || 0) : plYearlyAmt;
-								const plMonthlyAmtForYield = isIntIncOnLoans ? (Number(sch.monthly_balance) || 0) : plMonthlyAmt;
+								// Monthly Yeald uses the same formula as Yearly Yeald: no exclusion (incl. Transfer Pricing Interest).
+								const plYearlyAmtForYield = plYearlyAmt;
+								const plMonthlyAmtForYield = plMonthlyAmt;
 								if (bsYearlyDenom) {
-									const yearlyYield = plYearlyAmtForYield / bsYearlyDenom;
+									let yearlyDenom = bsYearlyDenom;
+									if (isIntIncOnLoans) {
+										const bs3ForYearly = plBsRows.find((x) => x.schedule_number === 3);
+										const bs9ForYearly = plBsRows.find((x) => x.schedule_number === 9);
+										const yearlyDiff = bs3ForYearly && bs9ForYearly ? Math.abs(Number(bs3ForYearly.yearly_avg_balance) || 0) - Math.abs(Number(bs9ForYearly.yearly_avg_balance) || 0) : null;
+										if (yearlyDiff) yearlyDenom = Math.abs(Number(bs9ForYearly.yearly_avg_balance) || 0) + yearlyDiff;
+									}
+									const yearlyYield = plYearlyAmtForYield / yearlyDenom;
 									schYealdYearly = yearlyYield * 365 / fyDays * 100;
 								}
 								if (bsMonthlyDenom) {
-									schYealdMonthly = (plMonthlyAmtForYield / bsMonthlyDenom) * 365 / daysInMonth * 100;
+									let monthlyDenom = bsMonthlyDenom;
+									if (isIntIncOnLoans) {
+										const bs3ForMonthly = plBsRows.find((x) => x.schedule_number === 3);
+										const bs9ForMonthly = plBsRows.find((x) => x.schedule_number === 9);
+										const monthlyDiff = bs3ForMonthly && bs9ForMonthly ? Math.abs(Number(bs3ForMonthly.avg_balance) || 0) - Math.abs(Number(bs9ForMonthly.avg_balance) || 0) : null;
+										if (monthlyDiff) monthlyDenom = Math.abs(Number(bs9ForMonthly.avg_balance) || 0) + monthlyDiff;
+									}
+									schYealdMonthly = (plMonthlyAmtForYield / monthlyDenom) * 365 / daysInMonth * 100;
 								}
 								schTotal = plYearlyAmt;
 								schMonthly = plMonthlyAmt;
@@ -8720,30 +8765,46 @@ const collapsed = !self.plCollapsed || self.plCollapsed[sch.schedule_number] !==
 							});
 							if (showTp && sch.schedule_number === 13) {
 								let tpYealdMonthly = null;
-								if (bsMonthlyDenom) {
-									tpYealdMonthly = (Number(self.plTransferInterest) / bsMonthlyDenom) * 365 / daysInMonth * 100;
+								let tpYealdYearly = null;
+								const bs3ForTp = (self.plBsData || []).find((x) => x.schedule_number === 3);
+								const bs9ForTp = (self.plBsData || []).find((x) => x.schedule_number === 9);
+								const tpMonthlyDiff = bs3ForTp && bs9ForTp ? Math.abs(Number(bs3ForTp.avg_balance) || 0) - Math.abs(Number(bs9ForTp.avg_balance) || 0) : null;
+								const tpYearlyDiff = bs3ForTp && bs9ForTp ? Math.abs(Number(bs3ForTp.yearly_avg_balance) || 0) - Math.abs(Number(bs9ForTp.yearly_avg_balance) || 0) : null;
+								if (tpMonthlyDiff) {
+									tpYealdMonthly = (Number(self.plTransferInterest) / tpMonthlyDiff) * 365 / daysInMonth * 100;
+								}
+								if (tpYearlyDiff && self.plTransferInterestYearly != null) {
+									tpYealdYearly = (Number(self.plTransferInterestYearly) / tpYearlyDiff) * 365 / fyDays * 100;
 								}
 								html += `
 									<tr class="pl-sub-row" data-sch="${sch.schedule_number}" style="${collapsed ? "display: none; " : ""}">
 										<td style="padding: 7px 12px 7px 28px; border-bottom: 1px solid #f1f5f9; font-size: 12px; font-weight: 600; color: #0f766e;">Transfer Pricing Interest</td>
 										<td style="padding: 7px 12px; border-bottom: 1px solid #f1f5f9; font-size: 12px; font-weight: 600; color: #0f766e; text-align: right;">${self.plTransferInterestYearly != null ? fmt(self.plTransferInterestYearly) : "-"}</td>
-										<td style="padding: 7px 12px; border-bottom: 1px solid #f1f5f9; font-size: 12px; font-weight: 600; color: #0f766e; text-align: right;" class="yeald-col">${self.plTransferInterestYearly != null ? fmt(self.plTransferInterestYearly) : "-"}</td>
+										<td style="padding: 7px 12px; border-bottom: 1px solid #f1f5f9; font-size: 12px; font-weight: 600; color: #0f766e; text-align: right;" class="yeald-col">${tpYealdYearly != null ? fmt(tpYealdYearly) : "-"}</td>
 										<td style="padding: 7px 12px; border-bottom: 1px solid #f1f5f9; font-size: 12px; font-weight: 600; color: #0f766e; text-align: right;">${fmt(self.plTransferInterest)}</td>
-										<td style="padding: 7px 12px; border-bottom: 1px solid #f1f5f9; font-size: 12px; font-weight: 600; color: #0f766e; text-align: right;" class="yeald-col">${tpYealdMonthly != null ? fmt(tpYealdMonthly) : (schYealdMonthly != null ? fmt(schYealdMonthly) : "-")}</td>
+										<td style="padding: 7px 12px; border-bottom: 1px solid #f1f5f9; font-size: 12px; font-weight: 600; color: #0f766e; text-align: right;" class="yeald-col">${tpYealdMonthly != null ? fmt(tpYealdMonthly) : "-"}</td>
 									</tr>`;
 							}
 							if (showTp && sch.schedule_number !== 13) {
 								let tpYealdMonthly = null;
-								if (bsMonthlyDenom) {
-									tpYealdMonthly = (Number(self.plTransferInterest) / bsMonthlyDenom) * 365 / daysInMonth * 100;
+								let tpYealdYearly = null;
+								const bs3ForTp = (self.plBsData || []).find((x) => x.schedule_number === 3);
+								const bs9ForTp = (self.plBsData || []).find((x) => x.schedule_number === 9);
+								const tpMonthlyDiff = bs3ForTp && bs9ForTp ? Math.abs(Number(bs3ForTp.avg_balance) || 0) - Math.abs(Number(bs9ForTp.avg_balance) || 0) : null;
+								const tpYearlyDiff = bs3ForTp && bs9ForTp ? Math.abs(Number(bs3ForTp.yearly_avg_balance) || 0) - Math.abs(Number(bs9ForTp.yearly_avg_balance) || 0) : null;
+								if (tpMonthlyDiff) {
+									tpYealdMonthly = (Number(self.plTransferInterest) / tpMonthlyDiff) * 365 / daysInMonth * 100;
+								}
+								if (tpYearlyDiff && self.plTransferInterestYearly != null) {
+									tpYealdYearly = (Number(self.plTransferInterestYearly) / tpYearlyDiff) * 365 / fyDays * 100;
 								}
 								html += `
 									<tr class="pl-sub-row" data-sch="${sch.schedule_number}" style="${collapsed ? "display: none; " : ""}">
 										<td style="padding: 7px 12px 7px 28px; border-bottom: 1px solid #f1f5f9; font-size: 12px; font-weight: 600; color: #0f766e;">Transfer Pricing Interest</td>
 										<td style="padding: 7px 12px; border-bottom: 1px solid #f1f5f9; font-size: 12px; font-weight: 600; color: #0f766e; text-align: right;">${self.plTransferInterestYearly != null ? fmt(self.plTransferInterestYearly) : "-"}</td>
-										<td style="padding: 7px 12px; border-bottom: 1px solid #f1f5f9; font-size: 12px; font-weight: 600; color: #0f766e; text-align: right;" class="yeald-col">${self.plTransferInterestYearly != null ? fmt(self.plTransferInterestYearly) : "-"}</td>
+										<td style="padding: 7px 12px; border-bottom: 1px solid #f1f5f9; font-size: 12px; font-weight: 600; color: #0f766e; text-align: right;" class="yeald-col">${tpYealdYearly != null ? fmt(tpYealdYearly) : "-"}</td>
 										<td style="padding: 7px 12px; border-bottom: 1px solid #f1f5f9; font-size: 12px; font-weight: 600; color: #0f766e; text-align: right;">${fmt(self.plTransferInterest)}</td>
-										<td style="padding: 7px 12px; border-bottom: 1px solid #f1f5f9; font-size: 12px; font-weight: 600; color: #0f766e; text-align: right;" class="yeald-col">${tpYealdMonthly != null ? fmt(tpYealdMonthly) : (schYealdMonthly != null ? fmt(schYealdMonthly) : "-")}</td>
+										<td style="padding: 7px 12px; border-bottom: 1px solid #f1f5f9; font-size: 12px; font-weight: 600; color: #0f766e; text-align: right;" class="yeald-col">${tpYealdMonthly != null ? fmt(tpYealdMonthly) : "-"}</td>
 									</tr>`;
 							}
 							sortedSubs.forEach((sub) => {
@@ -8779,21 +8840,28 @@ const collapsed = !self.plCollapsed || self.plCollapsed[sch.schedule_number] !==
 							<tr>
 								<td style="padding: 10px 12px; background: #417d81; border-bottom: 1px solid #e2e8f0; font-weight: 700; font-size: 12px; color: #fff;">Income Over Expenditure</td>
 								<td style="padding: 10px 12px; background: #417d81; border-bottom: 1px solid #e2e8f0; font-weight: 700; font-size: 12px; color: #fff; text-align: right;">${fmt(incomeOverExp)}</td>
-								<td style="padding: 10px 12px; background: #417d81; border-bottom: 1px solid #e2e8f0; font-weight: 700; font-size: 12px; color: #fff; text-align: right;" class="yeald-col">${fmt(incomeOverExp)}</td>
+								<td style="padding: 10px 12px; background: #417d81; border-bottom: 1px solid #e2e8f0; font-weight: 700; font-size: 12px; color: #fff; text-align: right;" class="yeald-col"></td>
 								<td style="padding: 10px 12px; background: #417d81; border-bottom: 1px solid #e2e8f0; font-weight: 700; font-size: 12px; color: #fff; text-align: right;">${fmt(monthlyIncomeOverExp)}</td>
-								<td style="padding: 10px 12px; background: #417d81; border-bottom: 1px solid #e2e8f0; font-weight: 700; font-size: 12px; color: #fff; text-align: right;" class="yeald-col">${fmt(monthlyIncomeOverExp)}</td>
+								<td style="padding: 10px 12px; background: #417d81; border-bottom: 1px solid #e2e8f0; font-weight: 700; font-size: 12px; color: #fff; text-align: right;" class="yeald-col"></td>
 							</tr>`;
 						const searchActive = rawPlSearch().trim() !== "";
-						if (searchActive) {
+						const zoneActive = !!(self.selectedMisZones && self.selectedMisZones.length);
+						if (searchActive || zoneActive) {
 							const dateStr = container.find("#pl-date-filter").val() || "";
 							let months = 1;
 							if (dateStr) {
 								const m = Number(dateStr.split("-")[1]) || 1;
 								months = m >= 4 ? m - 3 : m + 9;
 							}
-							const centralAlloc = months * 400000;
+							const zoneBranchesCache = self._plZoneBranchCache && self._plZoneBranchCache.key === JSON.stringify(self.selectedMisZones || []) ? self._plZoneBranchCache.branches : null;
+							const allocSearchText = String(rawPlSearch() || "").trim();
+							const allocSearchLower = allocSearchText.toLowerCase();
+							const allocIsNumeric = /^\d+$/.test(allocSearchText);
+							const searchedBranchInZone = zoneBranchesCache ? zoneBranchesCache.some((b) => allocIsNumeric ? parseInt(b.sol_id, 10) === parseInt(allocSearchText, 10) : String(b.sol_id || "").toLowerCase().includes(allocSearchLower) || String(b.branch || "").toLowerCase().includes(allocSearchLower)) : false;
+							const branchCountForAlloc = searchActive && searchedBranchInZone ? 1 : zoneActive ? (self._plZoneBranchCount || (zoneBranchesCache ? zoneBranchesCache.length : 0) || 1) : 1;
+							const centralAlloc = months * 400000 * branchCountForAlloc;
 							const incomeAfterAlloc = incomeOverExp - centralAlloc;
-							const monthlyCentralAlloc = 400000;
+							const monthlyCentralAlloc = 400000 * branchCountForAlloc;
 							const monthlyIncomeAfterAlloc = monthlyIncomeOverExp - monthlyCentralAlloc;
 							const iaaColor = incomeAfterAlloc < 0 ? "#dc2626" : "#0f766e";
 							const iaaMonthlyColor = monthlyIncomeAfterAlloc < 0 ? "#dc2626" : "#0f766e";
@@ -8801,16 +8869,16 @@ const collapsed = !self.plCollapsed || self.plCollapsed[sch.schedule_number] !==
 								<tr>
 									<td style="padding: 8px 12px; background: #f0fdfa; border-bottom: 1px solid #f1f5f9; font-size: 12px; font-weight: 600; color: #0f766e;">Central Allocation</td>
 									<td style="padding: 8px 12px; background: #f0fdfa; border-bottom: 1px solid #f1f5f9; font-size: 12px; font-weight: 600; color: #0f766e; text-align: right;">${fmt(centralAlloc)}</td>
-									<td style="padding: 8px 12px; background: #f0fdfa; border-bottom: 1px solid #f1f5f9; font-size: 12px; font-weight: 600; color: #0f766e; text-align: right;" class="yeald-col">${fmt(centralAlloc)}</td>
+									<td style="padding: 8px 12px; background: #f0fdfa; border-bottom: 1px solid #f1f5f9; font-size: 12px; font-weight: 600; color: #0f766e; text-align: right;" class="yeald-col"></td>
 									<td style="padding: 8px 12px; background: #f0fdfa; border-bottom: 1px solid #f1f5f9; font-size: 12px; font-weight: 600; color: #0f766e; text-align: right;">${fmt(monthlyCentralAlloc)}</td>
-									<td style="padding: 8px 12px; background: #f0fdfa; border-bottom: 1px solid #f1f5f9; font-size: 12px; font-weight: 600; color: #0f766e; text-align: right;" class="yeald-col">${fmt(monthlyCentralAlloc)}</td>
+									<td style="padding: 8px 12px; background: #f0fdfa; border-bottom: 1px solid #f1f5f9; font-size: 12px; font-weight: 600; color: #0f766e; text-align: right;" class="yeald-col"></td>
 								</tr>
 								<tr>
 									<td style="padding: 8px 12px; background: #f0fdfa; border-bottom: 1px solid #f1f5f9; font-size: 12px; font-weight: 600; color: ${iaaColor};">Income After Allocation</td>
 									<td style="padding: 8px 12px; background: #f0fdfa; border-bottom: 1px solid #f1f5f9; font-size: 12px; font-weight: 600; color: ${iaaColor}; text-align: right;">${incomeAfterAlloc < 0 ? "-" : ""}${fmt(incomeAfterAlloc)}</td>
-									<td style="padding: 8px 12px; background: #f0fdfa; border-bottom: 1px solid #f1f5f9; font-size: 12px; font-weight: 600; color: ${iaaColor}; text-align: right;" class="yeald-col">${incomeAfterAlloc < 0 ? "-" : ""}${fmt(incomeAfterAlloc)}</td>
+									<td style="padding: 8px 12px; background: #f0fdfa; border-bottom: 1px solid #f1f5f9; font-size: 12px; font-weight: 600; color: ${iaaColor}; text-align: right;" class="yeald-col"></td>
 									<td style="padding: 8px 12px; background: #f0fdfa; border-bottom: 1px solid #f1f5f9; font-size: 12px; font-weight: 600; color: ${iaaMonthlyColor}; text-align: right;">${monthlyIncomeAfterAlloc < 0 ? "-" : ""}${fmt(monthlyIncomeAfterAlloc)}</td>
-									<td style="padding: 8px 12px; background: #f0fdfa; border-bottom: 1px solid #f1f5f9; font-size: 12px; font-weight: 600; color: ${iaaMonthlyColor}; text-align: right;" class="yeald-col">${monthlyIncomeAfterAlloc < 0 ? "-" : ""}${fmt(monthlyIncomeAfterAlloc)}</td>
+									<td style="padding: 8px 12px; background: #f0fdfa; border-bottom: 1px solid #f1f5f9; font-size: 12px; font-weight: 600; color: ${iaaMonthlyColor}; text-align: right;" class="yeald-col"></td>
 								</tr>`;
 						}
 						tbody.html(html);
@@ -8862,7 +8930,62 @@ const collapsed = !self.plCollapsed || self.plCollapsed[sch.schedule_number] !==
 							}
 						}
 						self.renderZoneFilterTags(container, dashboardInstance);
-						fetchData();
+						const searchText = String(rawPlSearch() || "").trim();
+						if (!self.selectedMisZones.length || !searchText) {
+							fetchData();
+							return;
+						}
+						const zonesValForCheck = JSON.stringify(self.selectedMisZones);
+						frappe.call({
+							method: "custom_report.custom_report.doctype.profit_and_loss_report.profit_and_loss_report.get_sahayog_branches_by_zones",
+							args: { zones: zonesValForCheck },
+							callback: function (r) {
+								const branches = (r && r.message) || [];
+								self._plZoneBranchCache = { key: zonesValForCheck, branches };
+								self._plZoneBranchCount = branches.length;
+								console.log("[PL] Sahayog Branch.zone SOL IDs:", branches.map((b) => b.sol_id), branches);
+								const q = searchText.toLowerCase();
+								const isNumeric = /^\d+$/.test(searchText);
+								const belongs = branches.some((b) => {
+									if (isNumeric) return parseInt(b.sol_id, 10) === parseInt(searchText, 10);
+									const name = String(b.branch || "").toLowerCase();
+									const sol = String(b.sol_id || "").toLowerCase();
+									return sol.includes(q) || name.includes(q) || (name && q.includes(name));
+								});
+								const clearSearchAndFetch = () => {
+									self.plSearchRaw = "";
+									self.plSearch = "";
+									container.find("#pl-search").val("");
+									console.log("[PL] Branch search cleared (branch not in selected zone):", searchText);
+									fetchData();
+								};
+								if (belongs) {
+									fetchData();
+									return;
+								}
+								if (isNumeric) {
+									clearSearchAndFetch();
+									return;
+								}
+								// Text search: clear only if it resolves to a single branch outside the zone
+								// (preserve free-text sub-schedule searches, which resolve to no branch).
+								frappe.call({
+									method: "custom_report.custom_report.doctype.profit_and_loss_report.profit_and_loss_report.resolve_branch_label",
+									args: { query: searchText },
+									callback: function (rr) {
+										const label = (rr && rr.message) || "";
+										const m = String(label).match(/\((\d+)\)\s*$/);
+										if (m && !branches.some((b) => parseInt(b.sol_id, 10) === parseInt(m[1], 10))) {
+											clearSearchAndFetch();
+										} else {
+											fetchData();
+										}
+									},
+									error: function () { fetchData(); },
+								});
+							},
+							error: function () { fetchData(); },
+						});
 					});
 					container.off("change", "#pl-month-filter").on("change", "#pl-month-filter", function () {
 						const mVal = $(this).val();
