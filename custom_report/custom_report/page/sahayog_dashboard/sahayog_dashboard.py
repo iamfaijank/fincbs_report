@@ -220,6 +220,7 @@ def clear_zone_wise_cache():
     """Clears Redis cache specific to Zone Wise and sahayog dashboard data."""
     frappe.cache.delete_keys("sahayog_cache|get_sahayog_dashboard|*")
     frappe.cache.delete_keys("sahayog_cache|get_branch_category_report_monthly_data|*")
+    frappe.cache.delete_keys("sahayog_cache|get_product_wise_non_casa_monthly_data|*")
     frappe.cache.delete_keys("targets_map|*")
     return {"status": "success", "message": "Zone Wise Redis cache cleared successfully."}
 
@@ -913,6 +914,59 @@ def get_branch_category_report_monthly_data(eff_date):
     return result
 
 
+@sahayog_cache(ttl=86400)
+def get_product_wise_non_casa_monthly_data(eff_date):
+    """
+    Fetches monthly non-CASA achievement per SOL from `tabProduct Wise Report`
+    for the latest record on or before eff_date within that month.
+    Cached in Redis.
+    """
+    from frappe.utils import getdate
+    from datetime import timedelta
+
+    dt = getdate(eff_date)
+    month_start = dt.replace(day=1)
+    if dt.month == 12:
+        next_month = dt.replace(year=dt.year + 1, month=1, day=1)
+    else:
+        next_month = dt.replace(month=dt.month + 1, day=1)
+    month_end = next_month - timedelta(days=1)
+
+    excluded_products = (
+        "CASA", "SHARE", "TDA", "JLL RD", "SKBG",
+        "TASKSILVER", "TASKWEALTH", "SAVSIL", "CUGOLD", "CUWEALTH",
+    )
+
+    target_date = frappe.db.sql("""
+        SELECT MAX(date)
+        FROM `tabProduct Wise Report`
+        WHERE date >= %s AND date <= %s
+    """, (month_start, dt))[0][0]
+
+    if not target_date:
+        target_date = frappe.db.sql("""
+            SELECT MAX(date)
+            FROM `tabProduct Wise Report`
+            WHERE date >= %s AND date <= %s
+        """, (month_start, month_end))[0][0]
+
+    if not target_date:
+        return {}
+
+    rows = frappe.db.sql("""
+        SELECT sol_id, SUM(amount) AS non_casa_amount
+        FROM `tabProduct Wise Report`
+        WHERE date = %s AND product NOT IN %s
+        GROUP BY sol_id
+    """, (target_date, excluded_products), as_dict=True)
+
+    return {
+        str(r.sol_id or "").strip(): float(r.non_casa_amount or 0)
+        for r in rows
+        if r.sol_id
+    }
+
+
 @frappe.whitelist(allow_guest=True)
 @sahayog_cache(ttl=86400)
 def get_sahayog_dashboard(
@@ -1004,6 +1058,7 @@ def get_sahayog_dashboard(
     for month_key, month_num, year, eff_date in months:
         # Data source: Completely Branch Category Report
         monthly_data = get_branch_category_report_monthly_data(eff_date)
+        non_casa_map = get_product_wise_non_casa_monthly_data(eff_date)
         ytd_data = {str(r.sol_id): float(r.yearly_achievement or 0) for r in monthly_data}
         
         for rec in monthly_data:
@@ -1011,6 +1066,7 @@ def get_sahayog_dashboard(
             rec["date"] = eff_date
             rec["month_key"] = month_key
             rec["achievement"] = float(rec.achievement or 0)
+            rec["achievement_without_casa"] = non_casa_map.get(sol_id, 0.0)
             rec["yearly_achievement"] = ytd_data.get(sol_id, float(rec.get("yearly_achievement") or 0))
             
             # Map branch name and fallback zone/region from Sahayog Branch
@@ -1607,6 +1663,7 @@ def build_branch_wise(branch_data, targets_map, months, target_type, district_ma
                 "category": cat,
                 "target": round(tgt, 2),
                 "achievement": round(ach, 2),
+                "achievement_without_casa": round(float(row.get("achievement_without_casa") or 0), 2),
                 "percentage": round(pct, 2),
                 "performance_segment": (segment_lookup.get(sol_id) or {}).get(month_key, "N/A"),
             }
