@@ -12186,21 +12186,21 @@ const collapsed = !self.plCollapsed || self.plCollapsed[sch.schedule_number] !==
 			}
 			.zone-wise-table .zone-col {
 				left: 65px;
-				width: 180px;
-				min-width: 180px;
-				max-width: 180px;
+				width: 110px;
+				min-width: 110px;
+				max-width: 110px;
 				text-align: left !important;
 				white-space: normal !important;
-				padding-left: 10px !important;
+				padding-left: 6px !important;
 			}
 			.zone-wise-table td.zone-col {
 				text-align: left !important;
 			}
 			.zone-wise-table .branches-col {
-				left: 230px;
-				width: 100px;
-				min-width: 100px;
-				max-width: 100px;
+				left: 175px;
+				width: 80px;
+				min-width: 80px;
+				max-width: 80px;
 				white-space: normal !important;
 			}
 			.zone-wise-table tr:hover td.sr-col,
@@ -13174,9 +13174,6 @@ const collapsed = !self.plCollapsed || self.plCollapsed[sch.schedule_number] !==
                         <span class="summary-value" id="summary-total-branches">229</span>
                         <span class="summary-subtext success" id="summary-branches-trend">+12% from last month</span>
                     </div>
-                    <div class="summary-icon-box">
-                        <i class="fa fa-building"></i>
-                    </div>
                 </div>
                 <div class="summary-card">
                     <div class="summary-info">
@@ -13184,18 +13181,19 @@ const collapsed = !self.plCollapsed || self.plCollapsed[sch.schedule_number] !==
                         <span class="summary-value" id="summary-target-amount">₹163.04 Cr</span>
                         <span class="summary-subtext success" id="summary-target-label">Monthly target</span>
                     </div>
-                    <div class="summary-icon-box">
-                        <i class="fa fa-bullseye"></i>
+                </div>
+                <div class="summary-card">
+                    <div class="summary-info">
+                        <span class="summary-label">Achievement<br><span style="display: inline-block; background: rgba(65, 125, 129, 0.12); color: #346569; padding: 1px 5px; border-radius: 4px; font-size: 9px; font-weight: 700; margin-top: 2px;">(With CASA)</span></span>
+                        <span class="summary-value" id="summary-achievement-amount">₹91.45 Cr</span>
+                        <span class="summary-subtext danger" id="summary-achievement-pct">57.9% achieved</span>
                     </div>
                 </div>
                 <div class="summary-card">
                     <div class="summary-info">
-                        <span class="summary-label">Achievement</span>
-                        <span class="summary-value" id="summary-achievement-amount">₹91.45 Cr</span>
-                        <span class="summary-subtext danger" id="summary-achievement-pct">57.9% achieved</span>
-                    </div>
-                    <div class="summary-icon-box">
-                        <i class="fa fa-line-chart"></i>
+                        <span class="summary-label">Achievement<br><span style="display: inline-block; background: rgba(65, 125, 129, 0.12); color: #346569; padding: 1px 5px; border-radius: 4px; font-size: 9px; font-weight: 700; margin-top: 2px;">(Without CASA)</span></span>
+                        <span class="summary-value" id="summary-achievement-no-casa-amount">₹0</span>
+                        <span class="summary-subtext danger" id="summary-achievement-no-casa-pct">0.00% achieved</span>
                     </div>
                 </div>
                 <div class="summary-card">
@@ -13204,18 +13202,12 @@ const collapsed = !self.plCollapsed || self.plCollapsed[sch.schedule_number] !==
                         <span class="summary-value" id="summary-gap-amount">₹0</span>
                         <span class="summary-subtext danger" id="summary-gap-subtext">0% gap</span>
                     </div>
-                    <div class="summary-icon-box">
-                        <i class="fa fa-hourglass-half"></i>
-                    </div>
                 </div>
                 <div class="summary-card">
                     <div class="summary-info">
                         <span class="summary-label">Active Zones</span>
                         <span class="summary-value" id="summary-active-zones">6 Zones</span>
                         <span class="summary-subtext success">All zones operational</span>
-                    </div>
-                    <div class="summary-icon-box">
-                        <i class="fa fa-users"></i>
                     </div>
                 </div>
                 <div class="summary-card">
@@ -13224,18 +13216,12 @@ const collapsed = !self.plCollapsed || self.plCollapsed[sch.schedule_number] !==
                         <span class="summary-value" id="summary-actual-drr">-</span>
                         <span class="summary-subtext success">&nbsp;</span>
                     </div>
-                    <div class="summary-icon-box">
-                        <i class="fa fa-percent"></i>
-                    </div>
                 </div>
                 <div class="summary-card">
                     <div class="summary-info">
                         <span class="summary-label">Required DRR</span>
                         <span class="summary-value" id="summary-required-drr">-</span>
                         <span class="summary-subtext success">&nbsp;</span>
-                    </div>
-                    <div class="summary-icon-box">
-                        <i class="fa fa-balance-scale"></i>
                     </div>
                 </div>
             </div>
@@ -15007,7 +14993,17 @@ const collapsed = !self.plCollapsed || self.plCollapsed[sch.schedule_number] !==
 
 		const aggregateMonths = (branchList) => {
 			const agg = Object.fromEntries(
-				this.months.map((m) => [m.key, { target: 0, achievement: 0, percentage: 0, branches: 0 }]),
+				this.months.map((m) => [
+					m.key,
+					{
+						target: 0,
+						achievement: 0,
+						achievement_without_casa: 0,
+						percentage: 0,
+						percentage_without_casa: 0,
+						branches: 0,
+					},
+				]),
 			);
 			branchList.forEach((b) => {
 				this.months.forEach((m) => {
@@ -15015,6 +15011,7 @@ const collapsed = !self.plCollapsed || self.plCollapsed[sch.schedule_number] !==
 					if (md) {
 						agg[m.key].target += md.target || 0;
 						agg[m.key].achievement += md.achievement || 0;
+						agg[m.key].achievement_without_casa += md.achievement_without_casa || 0;
 					}
 				});
 			});
@@ -15022,6 +15019,8 @@ const collapsed = !self.plCollapsed || self.plCollapsed[sch.schedule_number] !==
 			this.months.forEach((m) => {
 				const ma = agg[m.key];
 				ma.percentage = ma.target > 0 ? (ma.achievement / ma.target) * 100 : 0;
+				ma.percentage_without_casa =
+					ma.target > 0 ? (ma.achievement_without_casa / ma.target) * 100 : 0;
 			});
 			return agg;
 		};
@@ -15301,15 +15300,16 @@ const collapsed = !self.plCollapsed || self.plCollapsed[sch.schedule_number] !==
 
 	renderZoneTable(zoneData) {
 		const months = this.months;
+		const formatClass = this.state.formatMode === "number" ? "zone-format-number" : "zone-format-words";
 
 		let html = `
 			<div style="overflow-x: auto; max-height: 75vh; overflow-y: auto;">
-			    <table class="table table-bordered zone-wise-table" style="min-width: 100%; border-collapse: separate; border-spacing: 0;">
+			    <table class="table table-bordered zone-wise-table ${formatClass}" style="min-width: 100%; border-collapse: separate; border-spacing: 0;">
 			        <thead style="position: sticky; top: 0; z-index: 20; background: white;">
 			            <tr class="zone-table-header">
-			                <th rowspan="2" style="text-align: center; width: 40px;"><input type="checkbox" class="zone-check-all" style="cursor: pointer;"></th>
-			                <th rowspan="2" class="sr-col" style="width: 65px; text-align: center;">Level</th>
-			                <th rowspan="2" class="zone-col" style="text-align: left;">
+			                <th rowspan="3" style="text-align: center; width: 40px;"><input type="checkbox" class="zone-check-all" style="cursor: pointer;"></th>
+			                <th rowspan="3" class="sr-col" style="width: 65px; text-align: center;">Level</th>
+			                <th rowspan="3" class="zone-col" style="text-align: left;">
 			                    <div style="display: flex; align-items: center; justify-content: space-between; gap: 6px;">
 			                        <span>Z/R/DIS</span>
 			                        <div style="display: flex; align-items: center; gap: 6px;">
@@ -15320,7 +15320,7 @@ const collapsed = !self.plCollapsed || self.plCollapsed[sch.schedule_number] !==
 			                        </div>
 			                    </div>
 			                </th>
-			                <th rowspan="2" class="branches-col">Branches</th>
+			                <th rowspan="3" class="branches-col">Branches</th>
 			    `;
 
 		const today = new Date();
@@ -15356,14 +15356,35 @@ const collapsed = !self.plCollapsed || self.plCollapsed[sch.schedule_number] !==
 				highlightStyle = `background: #6ca8ac !important; color: #ffffff !important; border-bottom: 2px solid #558a8e !important;`;
 			}
 
-			const thStyle = highlightStyle ? "background: #6ca8ac !important; color: #ffffff !important; border-bottom: 2px solid #558a8e !important;" : "background: white; color: #1b263b;";
-			html += `<th colspan="5" style="${thStyle}">${displayYear}${daysLeftIndicator}</th>`;
+			const thStyle = highlightStyle ? "background: #6ca8ac !important; color: #ffffff !important; border-bottom: 2px solid #558a8e !important;" : "background: #ffffff; color: #1b263b;";
+			html += `<th colspan="9" style="${thStyle}">${displayYear}${daysLeftIndicator}</th>`;
 		});
 
-		html += '</tr><tr class="zone-table-subheader">';
+		html += '</tr><tr class="zone-table-subheader zone-group-header">';
 
-		months.forEach(() => {
-			html += "<th style=\"background: white; color: #1b263b;\">Target</th><th style=\"background: white; color: #1b263b;\">Ach</th><th style=\"background: white; color: #1b263b;\">ACH %</th><th style=\"background: white; color: #1b263b;\">Ach Gap</th><th style=\"background: white; color: #1b263b;\">Ach Gap %</th>";
+		months.forEach((month) => {
+			html += `
+				<th rowspan="2" class="zone-metric-th zone-metric-target zc-target" data-zsec="target" data-month="${month.key}" style="background: #ffffff; color: #1b263b; min-width: 84px;">Target</th>
+				<th colspan="4" class="zone-group-th zone-group-with zc-with" data-zsec="with" data-month="${month.key}" style="background: #eef8f8; color: #2f6f73; border-bottom: 1px solid #b7d7d8;">With CASA</th>
+				<th colspan="4" class="zone-group-th zone-group-without zc-without" data-zsec="without" data-month="${month.key}" style="background: #fff8e8; color: #9a6700; border-left: 2px solid #cbd5e1; border-bottom: 1px solid #f0d9a8;">Without CASA</th>
+			`;
+		});
+
+		html += '</tr><tr class="zone-table-subheader zone-metric-header">';
+
+		months.forEach((month) => {
+			const withThStyle = "background: #f6fbfb; color: #355e61;";
+			const withoutThStyle = "background: #fffaf0; color: #7a5a1a;";
+			html += `
+				<th class="zc-with" data-zsec="with" data-month="${month.key}" style="${withThStyle}">Ach</th>
+				<th class="zc-with" data-zsec="with" data-month="${month.key}" style="${withThStyle}">ACH %</th>
+				<th class="zc-with" data-zsec="with" data-month="${month.key}" style="${withThStyle}">Gap</th>
+				<th class="zc-with" data-zsec="with" data-month="${month.key}" style="${withThStyle}">Gap %</th>
+				<th class="zc-without" data-zsec="without" data-month="${month.key}" style="${withoutThStyle} border-left: 2px solid #cbd5e1;">Ach</th>
+				<th class="zc-without" data-zsec="without" data-month="${month.key}" style="${withoutThStyle}">ACH %</th>
+				<th class="zc-without" data-zsec="without" data-month="${month.key}" style="${withoutThStyle}">Gap</th>
+				<th class="zc-without" data-zsec="without" data-month="${month.key}" style="${withoutThStyle}">Gap %</th>
+			`;
 		});
 
 		html += "</tr></thead><tbody>";
@@ -15407,7 +15428,6 @@ const collapsed = !self.plCollapsed || self.plCollapsed[sch.schedule_number] !==
                 .district-detail-row:hover td { background-color: #e8f4f8 !important; }
                 .district-detail-row.checked td { background-color: #c8e6c9 !important; }
                 .district-detail-row.checked:hover td { background-color: #b8d9b9 !important; }
-                .zone-wise-table thead th { background: white; }
                 .zone-wise-table tfoot td { position: sticky; bottom: 0; z-index: 9; }
             `;
 			document.head.appendChild(style);
@@ -15417,7 +15437,7 @@ const collapsed = !self.plCollapsed || self.plCollapsed[sch.schedule_number] !==
 			branches: 0,
 		};
 		months.forEach((month) => {
-			grandTotals[month.key] = { target: 0, achievement: 0 };
+			grandTotals[month.key] = { target: 0, achievement: 0, achievementWithoutCasa: 0 };
 		});
 
 		// Accumulate grand totals only from zone total items (isZoneTotal === true)
@@ -15431,6 +15451,7 @@ const collapsed = !self.plCollapsed || self.plCollapsed[sch.schedule_number] !==
 					if (mdata) {
 						grandTotals[month.key].target += mdata.target || 0;
 						grandTotals[month.key].achievement += mdata.achievement || 0;
+						grandTotals[month.key].achievementWithoutCasa += mdata.achievement_without_casa || 0;
 					}
 				});
 			}
@@ -15512,7 +15533,7 @@ const collapsed = !self.plCollapsed || self.plCollapsed[sch.schedule_number] !==
 		html += `<tfoot style="color: #ffffff; font-weight: bold; border-top: 2px solid #3d7579;">`;
 		html += `<tr style="height: 40px;">`;
 		html += `<td colspan="3" style="position: sticky; left: 0; bottom: 0; z-index: 9; background-color: #264a4d !important; color: #ffffff !important; text-align: left; padding-left: 12px; text-transform: uppercase; letter-spacing: 1px; border-right: none !important; box-shadow: inset -1px 0 0 #3d7579 !important;">TOTAL</td>`;
-		html += `<td class="branches-col" style="position: sticky; left: 230px; bottom: 0; z-index: 9; background-color: #264a4d !important; color: #ffffff !important; text-align: center; border-right: none !important; box-shadow: inset -2px 0 0 #3d7579 !important;">${grandTotals.branches}</td>`;
+		html += `<td class="branches-col" style="position: sticky; left: 175px; bottom: 0; z-index: 9; background-color: #264a4d !important; color: #ffffff !important; text-align: center; border-right: none !important; box-shadow: inset -2px 0 0 #3d7579 !important;">${grandTotals.branches}</td>`;
 
 		months.forEach((month) => {
 			const totalTarget = grandTotals[month.key].target;
@@ -15521,35 +15542,106 @@ const collapsed = !self.plCollapsed || self.plCollapsed[sch.schedule_number] !==
 			const totalGap = Math.max(0, totalTarget - totalAchievement);
 			const totalGapPct = totalTarget > 0 ? (totalGap / totalTarget) * 100 : 0;
 
+			const totalAchNoCasa = grandTotals[month.key].achievementWithoutCasa;
+			const overallPctNoCasa = totalTarget > 0 ? (totalAchNoCasa / totalTarget) * 100 : 0;
+			const totalGapNoCasa = Math.max(0, totalTarget - totalAchNoCasa);
+			const totalGapPctNoCasa = totalTarget > 0 ? (totalGapNoCasa / totalTarget) * 100 : 0;
+
 			const monthDate = new Date(month.date);
 			const monthIndex = monthDate.getMonth();
 			const monthYear = monthDate.getFullYear();
 			const isCurrentMonth = monthIndex === currentMonth && monthYear === currentYear;
 
 			const cellBg = isCurrentMonth ? "#6ca8ac !important" : "#264a4d !important";
+			const base = `position: sticky; bottom: 0; z-index: 7; background-color: ${cellBg}; color: #ffffff !important; white-space: nowrap; font-variant-numeric: tabular-nums;`;
+			const pctColor = (v) => (isCurrentMonth ? "#ffffff !important" : this.getPctColor(v));
 
+			const dm = `data-month="${month.key}"`;
 			html += `
-                 <td style="position: sticky; bottom: 0; z-index: 7; background-color: ${cellBg}; color: #ffffff !important;">${this.formatNumber(totalTarget)}</td>
-                 <td style="position: sticky; bottom: 0; z-index: 7; background-color: ${cellBg}; color: #ffffff !important;">${this.formatNumber(totalAchievement)}</td>
-                 <td style="position: sticky; bottom: 0; z-index: 7; background-color: ${cellBg}; color: #ffffff !important;">
- 					<div style="display: flex; align-items: center; gap: 8px; justify-content: center;">
- 						<span class="pct-value" style="color: ${isCurrentMonth ? "#ffffff !important" : this.getPctColor(overallPercentage)}; min-width: 45px; text-align: right; font-weight: bold;">${overallPercentage.toFixed(2)}%</span>
- 						${this.renderProgressBar(overallPercentage)}
- 					</div>
- 				</td>
-                 <td style="position: sticky; bottom: 0; z-index: 7; background-color: ${cellBg}; color: #ffffff !important;">${this.formatNumber(totalGap)}</td>
-                 <td style="position: sticky; bottom: 0; z-index: 7; background-color: ${cellBg}; color: #ffffff !important;">
- 					<div style="display: flex; align-items: center; gap: 8px; justify-content: center;">
- 						<span class="pct-value" style="color: #ffffff !important; min-width: 45px; text-align: right; font-weight: bold;">${totalGapPct.toFixed(2)}%</span>
- 					</div>
- 				</td>
-            `;
+				<td class="zc-target" data-zsec="target" ${dm} style="${base} text-align:right;">${this.formatNumber(totalTarget)}</td>
+				<td class="zc-with" data-zsec="with" ${dm} style="${base} text-align:right;">${this.formatNumber(totalAchievement)}</td>
+				<td class="zc-with" data-zsec="with" ${dm} style="${base}">
+					<div class="zone-pct-cell zone-pct-cell-total">
+						<span class="pct-value" style="color: ${pctColor(overallPercentage)};">${overallPercentage.toFixed(2)}%</span>
+						${this.renderProgressBar(overallPercentage)}
+					</div>
+				</td>
+				<td class="zc-with" data-zsec="with" ${dm} style="${base} text-align:right;">${this.formatNumber(totalGap)}</td>
+				<td class="zc-with" data-zsec="with" ${dm} style="${base}">
+					<div class="zone-pct-cell zone-pct-cell-total">
+						<span class="pct-value" style="color: #ffffff !important;">${totalGapPct.toFixed(2)}%</span>
+						<span class="zone-pct-track zone-pct-track-muted"><span class="zone-pct-fill" style="width:${Math.max(0, Math.min(100, totalGapPct))}%; background: rgba(255,255,255,0.75);"></span></span>
+					</div>
+				</td>
+				<td class="zc-without" data-zsec="without" ${dm} style="${base} text-align:right; border-left: 2px solid #94a3b8;">${this.formatNumber(totalAchNoCasa)}</td>
+				<td class="zc-without" data-zsec="without" ${dm} style="${base}">
+					<div class="zone-pct-cell zone-pct-cell-total">
+						<span class="pct-value" style="color: ${pctColor(overallPctNoCasa)};">${overallPctNoCasa.toFixed(2)}%</span>
+						${this.renderProgressBar(overallPctNoCasa)}
+					</div>
+				</td>
+				<td class="zc-without" data-zsec="without" ${dm} style="${base} text-align:right;">${this.formatNumber(totalGapNoCasa)}</td>
+				<td class="zc-without" data-zsec="without" ${dm} style="${base}">
+					<div class="zone-pct-cell zone-pct-cell-total">
+						<span class="pct-value" style="color: #ffffff !important;">${totalGapPctNoCasa.toFixed(2)}%</span>
+						<span class="zone-pct-track zone-pct-track-muted"><span class="zone-pct-fill" style="width:${Math.max(0, Math.min(100, totalGapPctNoCasa))}%; background: rgba(255,255,255,0.75);"></span></span>
+					</div>
+				</td>
+			`;
 		});
 		html += `</tr></tfoot>`;
 
 		html += "</table></div>";
 
 		return html;
+	}
+
+	renderZoneMonthCells(mdata, monthKey = "") {
+		const withTdBg = "background-color: rgba(65, 125, 129, 0.04);";
+		const withoutTdBg = "background-color: rgba(245, 158, 11, 0.05);";
+		const numCell = "white-space: nowrap; font-variant-numeric: tabular-nums; text-align: right;";
+		const pctCell = "white-space: nowrap; font-variant-numeric: tabular-nums;";
+		if (!mdata) {
+			return `<td style="${numCell}">-</td><td style="${withTdBg} ${numCell}">-</td><td style="${withTdBg} ${pctCell}">-</td><td style="${withTdBg} ${numCell}">-</td><td style="${withTdBg} ${pctCell}">-</td><td style="${withoutTdBg} ${numCell} border-left: 2px solid #cbd5e1;">-</td><td style="${withoutTdBg} ${pctCell}">-</td><td style="${withoutTdBg} ${numCell}">-</td><td style="${withoutTdBg} ${pctCell}">-</td>`;
+		}
+		const target = mdata.target || 0;
+		const ach = mdata.achievement || 0;
+		const pct = mdata.percentage || 0;
+		const gapVal = Math.max(0, target - ach);
+		const gapPct = target > 0 ? (gapVal / target) * 100 : 0;
+
+		const achNoCasa = mdata.achievement_without_casa || 0;
+		const pctNoCasa =
+			mdata.percentage_without_casa !== undefined
+				? mdata.percentage_without_casa
+				: target > 0
+					? (achNoCasa / target) * 100
+					: 0;
+		const gapNoCasa = Math.max(0, target - achNoCasa);
+		const gapPctNoCasa = target > 0 ? (gapNoCasa / target) * 100 : 0;
+
+		const pctBlock = (value, tone = "ach") => {
+			const color = tone === "gap" ? this.getPctColor(100 - value) : this.getPctColor(value);
+			return `
+				<div class="zone-pct-cell">
+					<span class="pct-value" style="color: ${color};">${value.toFixed(2)}%</span>
+					${tone === "ach" ? this.renderProgressBar(value) : `<span class="zone-pct-track zone-pct-track-muted"><span class="zone-pct-fill" style="width:${Math.max(0, Math.min(100, value))}%; background:${color};"></span></span>`}
+				</div>
+			`;
+		};
+
+		const dm = monthKey ? ` data-month="${monthKey}"` : "";
+		return `
+			<td class="zone-num-cell zone-target-cell zc-target" data-zsec="target"${dm} style="${numCell}">${this.formatNumber(target)}</td>
+			<td class="zone-num-cell zc-with" data-zsec="with"${dm} style="${withTdBg} ${numCell}">${this.formatNumber(ach)}</td>
+			<td class="zone-pct-wrap zc-with" data-zsec="with"${dm} style="${withTdBg} ${pctCell}">${pctBlock(pct, "ach")}</td>
+			<td class="zone-num-cell zone-gap-cell zc-with" data-zsec="with"${dm} style="${withTdBg} ${numCell}">${this.formatNumber(gapVal)}</td>
+			<td class="zone-pct-wrap zc-with" data-zsec="with"${dm} style="${withTdBg} ${pctCell}">${pctBlock(gapPct, "gap")}</td>
+			<td class="zone-num-cell zone-no-casa-divider zc-without" data-zsec="without"${dm} style="${withoutTdBg} ${numCell} border-left: 2px solid #cbd5e1;">${this.formatNumber(achNoCasa)}</td>
+			<td class="zone-pct-wrap zc-without" data-zsec="without"${dm} style="${withoutTdBg} ${pctCell}">${pctBlock(pctNoCasa, "ach")}</td>
+			<td class="zone-num-cell zone-gap-cell zc-without" data-zsec="without"${dm} style="${withoutTdBg} ${numCell}">${this.formatNumber(gapNoCasa)}</td>
+			<td class="zone-pct-wrap zc-without" data-zsec="without"${dm} style="${withoutTdBg} ${pctCell}">${pctBlock(gapPctNoCasa, "gap")}</td>
+		`;
 	}
 
 	buildZoneRow(zoneItem, sr, zoneName, isExpanded) {
@@ -15567,34 +15659,7 @@ const collapsed = !self.plCollapsed || self.plCollapsed[sch.schedule_number] !==
 		html += `<td class="branches-col branch-drilldown" data-zone="${zoneName}" title="Click to view branches in ${zoneName}">${branchCount}</td>`;
 
 		months.forEach((month) => {
-			const mdata = zoneItem.months[month.key];
-
-			if (mdata) {
-				const gapVal = Math.max(0, (mdata.target || 0) - (mdata.achievement || 0));
-				const gapPct = (mdata.target || 0) > 0 ? (gapVal / mdata.target) * 100 : 0;
-				html += `
-			                <td>${this.formatNumber(mdata.target)}</td>
-			                <td>${this.formatNumber(mdata.achievement)}</td>
-			                <td>
-								<div style="display: flex; align-items: center; gap: 8px; justify-content: center;">
-									<span class="pct-value" style="color: ${this.getPctColor(
-					mdata.percentage,
-				)}; min-width: 45px; text-align: right;">${mdata.percentage.toFixed(2)}%</span>
-									${this.renderProgressBar(mdata.percentage)}
-								</div>
-							</td>
-			                <td>${this.formatNumber(gapVal)}</td>
-			                <td>
-								<div style="display: flex; align-items: center; gap: 8px; justify-content: center;">
-									<span class="pct-value" style="color: ${this.getPctColor(
-					100 - gapPct,
-								)}; min-width: 45px; text-align: right;">${gapPct.toFixed(2)}%</span>
-								</div>
-							</td>
-			            `;
-			} else {
-				html += "<td>-</td><td>-</td><td>-</td><td>-</td><td>-</td>";
-			}
+			html += this.renderZoneMonthCells(zoneItem.months[month.key], month.key);
 		});
 
 		return html + "</tr>";
@@ -15617,34 +15682,7 @@ const collapsed = !self.plCollapsed || self.plCollapsed[sch.schedule_number] !==
 		html += `<td class="branches-col branch-drilldown" data-zone="${zoneName}" data-region="${regionItem.region}" title="Click to view branches in ${regionItem.region}">${branchCount}</td>`;
 
 		months.forEach((month) => {
-			const mdata = regionItem.months[month.key];
-
-			if (mdata) {
-				const gapVal = Math.max(0, (mdata.target || 0) - (mdata.achievement || 0));
-				const gapPct = (mdata.target || 0) > 0 ? (gapVal / mdata.target) * 100 : 0;
-				html += `
-			                <td>${this.formatNumber(mdata.target)}</td>
-			                <td>${this.formatNumber(mdata.achievement)}</td>
-			                <td>
-								<div style="display: flex; align-items: center; gap: 8px; justify-content: center;">
-									<span class="pct-value" style="color: ${this.getPctColor(
-					mdata.percentage,
-				)}; min-width: 45px; text-align: right;">${mdata.percentage.toFixed(2)}%</span>
-									${this.renderProgressBar(mdata.percentage)}
-								</div>
-							</td>
-			                <td>${this.formatNumber(gapVal)}</td>
-			                <td>
-								<div style="display: flex; align-items: center; gap: 8px; justify-content: center;">
-									<span class="pct-value" style="color: ${this.getPctColor(
-					100 - gapPct,
-								)}; min-width: 45px; text-align: right;">${gapPct.toFixed(2)}%</span>
-								</div>
-							</td>
-			            `;
-			} else {
-				html += "<td>-</td><td>-</td><td>-</td><td>-</td><td>-</td>";
-			}
+			html += this.renderZoneMonthCells(regionItem.months[month.key], month.key);
 		});
 
 		return html + "</tr>";
@@ -15668,34 +15706,7 @@ const collapsed = !self.plCollapsed || self.plCollapsed[sch.schedule_number] !==
 		html += `<td class="branches-col branch-drilldown" data-zone="${zoneName}" data-region="${districtItem.region}" data-district="${districtItem.district}" title="Click to view branches in ${districtItem.district}">${branchCount}</td>`;
 
 		months.forEach((month) => {
-			const mdata = districtItem.months[month.key];
-
-			if (mdata) {
-				const gapVal = Math.max(0, (mdata.target || 0) - (mdata.achievement || 0));
-				const gapPct = (mdata.target || 0) > 0 ? (gapVal / mdata.target) * 100 : 0;
-				html += `
-			                <td>${this.formatNumber(mdata.target)}</td>
-			                <td>${this.formatNumber(mdata.achievement)}</td>
-			                <td>
-								<div style="display: flex; align-items: center; gap: 8px; justify-content: center;">
-									<span class="pct-value" style="color: ${this.getPctColor(
-					mdata.percentage,
-				)}; min-width: 45px; text-align: right;">${mdata.percentage.toFixed(2)}%</span>
-									${this.renderProgressBar(mdata.percentage)}
-								</div>
-							</td>
-			                <td>${this.formatNumber(gapVal)}</td>
-			                <td>
-								<div style="display: flex; align-items: center; gap: 8px; justify-content: center;">
-									<span class="pct-value" style="color: ${this.getPctColor(
-					100 - gapPct,
-								)}; min-width: 45px; text-align: right;">${gapPct.toFixed(2)}%</span>
-								</div>
-							</td>
-			            `;
-			} else {
-				html += "<td>-</td><td>-</td><td>-</td><td>-</td><td>-</td>";
-			}
+			html += this.renderZoneMonthCells(districtItem.months[month.key], month.key);
 		});
 
 		return html + "</tr>";
@@ -15703,6 +15714,20 @@ const collapsed = !self.plCollapsed || self.plCollapsed[sch.schedule_number] !==
 
 	attachZoneExpandHandlers() {
 		const self = this;
+
+		// Highlight With/Without CASA section on hover (scoped to same month block)
+		const $zoneTable = this.page.main.find(".zone-wise-table");
+		$zoneTable.off("mouseenter.zoneSec mouseleave.zoneSec", "th[data-zsec], td[data-zsec]");
+		$zoneTable.on("mouseenter.zoneSec", "th[data-zsec], td[data-zsec]", function () {
+			const sec = $(this).data("zsec");
+			const month = $(this).attr("data-month");
+			if (!sec || !month) return;
+			$zoneTable.find(".zone-sec-hover").removeClass("zone-sec-hover");
+			$zoneTable.find(`[data-zsec='${sec}'][data-month='${month}']`).addClass("zone-sec-hover");
+		});
+		$zoneTable.on("mouseleave.zoneSec", "th[data-zsec], td[data-zsec]", function () {
+			$zoneTable.find(".zone-sec-hover").removeClass("zone-sec-hover");
+		});
 
 		this.page.main
 
@@ -18898,6 +18923,37 @@ const collapsed = !self.plCollapsed || self.plCollapsed[sch.schedule_number] !==
 		pctEl.css("color", `hsl(${hue}, 85%, ${lightness})`);
 		pctEl.removeClass("success danger");
 
+		// 2b. Achievement (Without CASA) - Sum from same zone-wise data source as Target/Ach
+		let totalAchWithoutCasa = 0;
+		reaggregatedZoneData.forEach((item) => {
+			if (item.isZoneTotal) {
+				if (this.state.viewType === "Quarterly" || this.state.viewType === "Yearly") {
+					this.months.forEach((month) => {
+						const mdata = item.months[month.key];
+						if (mdata) {
+							totalAchWithoutCasa += mdata.achievement_without_casa || 0;
+						}
+					});
+				} else {
+					const mdata = item.months[currentMonthKey];
+					if (mdata) {
+						totalAchWithoutCasa += mdata.achievement_without_casa || 0;
+					}
+				}
+			}
+		});
+
+		this.page.main
+			.find("#summary-achievement-no-casa-amount")
+			.text("₹" + this.formatCurrency(totalAchWithoutCasa));
+		const pctNoCasa = totalTarget > 0 ? (totalAchWithoutCasa / totalTarget) * 100 : 0;
+		const pctNoCasaEl = this.page.main.find("#summary-achievement-no-casa-pct");
+		pctNoCasaEl.text(pctNoCasa.toFixed(2) + "% achieved");
+		const hueNoCasa = Math.min(120, Math.max(0, (pctNoCasa / 100) * 120));
+		const lightnessNoCasa = hueNoCasa > 45 && hueNoCasa < 75 ? "35%" : "40%";
+		pctNoCasaEl.css("color", `hsl(${hueNoCasa}, 85%, ${lightnessNoCasa})`);
+		pctNoCasaEl.removeClass("success danger");
+
 		// 3. Gap Calculation & Subtext
 		const gap = totalTarget - totalAch;
 		const gapAmount = gap > 0 ? gap : 0;
@@ -19448,54 +19504,163 @@ const collapsed = !self.plCollapsed || self.plCollapsed[sch.schedule_number] !==
                 /* Zone Table Styles */
                 .zone-wise-table {
                     width: 100%;
-                    border-collapse: collapse;
+                    border-collapse: separate;
+                    border-spacing: 0;
                     font-size: 12px;
+                    table-layout: auto;
                 }
 
              .zone-table-header th {
-    /* Primary color #3d7579 with a subtle darkening for depth */
     background: linear-gradient(180deg, #3d7579 0%, #346569 100%);
-    
-    /* Pure white for maximum readability and a clean look */
     color: #ffffff;
-    
-    /* Professional spacing and typography */
-    padding: 14px 10px;
+    padding: 10px 8px;
     text-align: center;
     font-weight: 600;
-    font-size: 14px;
+    font-size: 13px;
     text-transform: uppercase;
-    letter-spacing: 0.03em;
-
-    /* Border adjusted to a darker shade of your teal to look integrated */
+    letter-spacing: 0.02em;
     border: 1px solid #2d5659;
-    
-    /* Optional: subtle top highlight for a "premium" feel */
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    white-space: nowrap;
 }
 
                .zone-table-subheader th {
-    /* A slightly lighter, muted teal to distinguish it from the main header */
-    background: #4a8a8f; 
-    
-    /* Pure white for clarity, keeping the font size small as requested */
+    background: #4a8a8f;
     color: #ffffff;
-    padding: 8px;
-    font-size: 11px;
-    font-weight: 500;
+    padding: 6px 6px;
+    font-size: 10.5px;
+    font-weight: 700;
     text-transform: uppercase;
-    
-    /* Border that blends with the teal theme instead of the old blue-grey */
+    letter-spacing: 0.02em;
     border: 1px solid #366b6f;
+    white-space: nowrap;
 }
+                .zone-group-header th.zone-group-th {
+                    font-size: 10.5px;
+                    font-weight: 800;
+                    letter-spacing: 0.04em;
+                    padding: 5px 6px;
+                }
+                .zone-group-header th.zone-metric-target {
+                    font-size: 11px;
+                    font-weight: 800;
+                }
+                .zone-metric-header th {
+                    font-size: 10.5px;
+                    font-weight: 800;
+                    padding: 5px 6px;
+                    color: #334155;
+                    background: #f8fafc;
+                }
 
                 .zone-wise-table td {
-                    padding: 10px 8px;
-                    border: 1px solid #cbd5e1;
+                    padding: 7px 8px;
+                    border: 1px solid #dbe3ea;
                     text-align: center;
+                    vertical-align: middle;
+                    line-height: 1.25;
                 }
                 .zone-wise-table td.zone-col {
                     text-align: left !important;
+                }
+                .zone-wise-table .zone-num-cell {
+                    text-align: right !important;
+                    white-space: nowrap;
+                    font-variant-numeric: tabular-nums;
+                    font-weight: 500;
+                    color: #1f2937;
+                }
+                .zone-wise-table .zone-target-cell {
+                    font-weight: 600;
+                    color: #0f172a;
+                }
+                .zone-wise-table .zone-gap-cell {
+                    color: #475569;
+                }
+                .zone-wise-table .zone-pct-wrap {
+                    padding: 5px 6px !important;
+                    min-width: 92px;
+                }
+                .zone-pct-cell {
+                    display: grid;
+                    grid-template-columns: 48px minmax(36px, 1fr);
+                    align-items: center;
+                    gap: 6px;
+                }
+                .zone-pct-cell .pct-value {
+                    min-width: 0 !important;
+                    text-align: right;
+                    font-weight: 700;
+                    font-size: 11px;
+                    line-height: 1;
+                    font-variant-numeric: tabular-nums;
+                }
+                .zone-pct-cell .progress-container-3d {
+                    min-width: 36px;
+                    height: 7px;
+                    border-radius: 999px;
+                    box-shadow: inset 0 1px 2px rgba(0,0,0,0.12);
+                }
+                .zone-pct-cell .progress-bar-3d {
+                    border-radius: 999px;
+                }
+                .zone-pct-track {
+                    display: block;
+                    width: 100%;
+                    min-width: 36px;
+                    height: 5px;
+                    background: #e5e7eb;
+                    border-radius: 999px;
+                    overflow: hidden;
+                    box-shadow: inset 0 1px 2px rgba(0,0,0,0.08);
+                }
+                .zone-pct-fill {
+                    display: block;
+                    height: 100%;
+                    border-radius: 999px;
+                }
+                .zone-wise-table.zone-format-number td.zone-num-cell {
+                    font-size: 11.5px;
+                    padding-left: 6px;
+                    padding-right: 6px;
+                }
+                .zone-wise-table.zone-format-words td.zone-num-cell {
+                    font-size: 12px;
+                }
+                .zone-wise-table .zone-total-row td,
+                .zone-wise-table tfoot td {
+                    font-size: 12px;
+                }
+                .zone-pct-cell-total .pct-value {
+                    color: #ffffff !important;
+                }
+                .zone-pct-cell-total .progress-container-3d,
+                .zone-pct-cell-total .zone-pct-track {
+                    background: rgba(255,255,255,0.25);
+                }
+                /* Section hover highlight (With CASA / Without CASA) */
+                .zone-wise-table th.zone-sec-hover,
+                .zone-wise-table td.zone-sec-hover {
+                    position: relative;
+                }
+                .zone-wise-table .zc-with.zone-sec-hover {
+                    box-shadow: inset 0 0 0 1px rgba(47, 111, 115, 0.35);
+                    background-color: rgba(65, 125, 129, 0.04) !important;
+                }
+                .zone-wise-table .zc-without.zone-sec-hover {
+                    box-shadow: inset 0 0 0 1px rgba(217, 119, 6, 0.35);
+                    background-color: rgba(245, 158, 11, 0.04) !important;
+                }
+                .zone-wise-table thead .zc-with.zone-sec-hover {
+                    background-color: #f2fafa !important;
+                }
+                .zone-wise-table thead .zc-without.zone-sec-hover {
+                    background-color: #fffaf0 !important;
+                }
+                .zone-wise-table tfoot .zc-with.zone-sec-hover,
+                .zone-wise-table tfoot .zc-without.zone-sec-hover {
+                    background-color: inherit !important;
+                    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.45);
                 }
 
                 .zone-total-row {
