@@ -240,6 +240,16 @@ def _check_manpower_budget_access():
 		frappe.throw(frappe._("Not permitted. Drishti Manpower budget role is required."), frappe.PermissionError)
 
 
+def _check_manpower_bulk_access():
+	"""Template download / bulk upload: only hradmin@sahayog.com and Administrator."""
+	user = frappe.session.user
+	if user not in ("Administrator", "hradmin@sahayog.com"):
+		frappe.throw(
+			frappe._("Not permitted. Only hradmin@sahayog.com and Administrator can download or upload the manpower budget template."),
+			frappe.PermissionError,
+		)
+
+
 def _clean_id_cell(value):
 	if value is None:
 		return ""
@@ -251,7 +261,7 @@ def _clean_id_cell(value):
 @frappe.whitelist()
 def download_manpower_budget_template():
 	"""All branches with child-table designation columns (current staff_budget values)."""
-	_check_manpower_budget_access()
+	_check_manpower_bulk_access()
 
 	import base64
 	import io
@@ -360,7 +370,7 @@ def import_manpower_budget_template(file_content=None, filename=""):
 	Columns: SOL ID (or Branch), then designation columns (full name or abbreviation).
 	Blank cells are skipped (no overwrite). Invalid numbers are reported per cell.
 	"""
-	_check_manpower_budget_access()
+	_check_manpower_bulk_access()
 
 	import base64
 	import re
