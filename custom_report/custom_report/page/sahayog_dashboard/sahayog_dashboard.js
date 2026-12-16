@@ -8484,6 +8484,7 @@ class DrishtiDashboard {
 										self._plZoneBranchCache = { key: zonesVal, branches };
 										self._plZoneBranchCount = branches.length;
 										console.log("[PL] Sahayog Branch.zone SOL IDs:", branches.map((b) => b.sol_id), branches);
+										if (self.plData && self.plData.length) renderRows();
 									},
 								});
 							}
@@ -8496,6 +8497,7 @@ class DrishtiDashboard {
 										self._plZoneBranchCache = { key: zonesVal, branches };
 										self._plZoneBranchCount = branches.length;
 										console.log("[PL] Sahayog Branch.zone SOL IDs (All):", branches.map((b) => b.sol_id), branches);
+										if (self.plData && self.plData.length) renderRows();
 									},
 								});
 						}
@@ -8866,7 +8868,7 @@ const collapsed = !self.plCollapsed || self.plCollapsed[sch.schedule_number] !==
 							const allocSearchText = String(rawPlSearch() || "").trim();
 							const allocSearchLower = allocSearchText.toLowerCase();
 							const allocIsNumeric = /^\d+$/.test(allocSearchText);
-							const searchedBranchInAlloc = zoneBranchesCache ? zoneBranchesCache.some((b) => allocIsNumeric ? parseInt(b.sol_id, 10) === parseInt(allocSearchText, 10) : String(b.sol_id || "").toLowerCase().includes(allocSearchLower) || String(b.branch || "").toLowerCase().includes(allocSearchLower)) : allocIsNumeric;
+							const searchedBranchInAlloc = allocSearchText && zoneBranchesCache ? zoneBranchesCache.some((b) => allocIsNumeric ? parseInt(b.sol_id, 10) === parseInt(allocSearchText, 10) : String(b.sol_id || "").toLowerCase().includes(allocSearchLower) || String(b.branch || "").toLowerCase().includes(allocSearchLower)) : (allocSearchText && allocIsNumeric);
 							const branchCountForAlloc = searchedBranchInAlloc ? 1 : (zoneBranchesCache ? zoneBranchesCache.length : 1);
 							const centralAlloc = months * 400000 * branchCountForAlloc;
 							const incomeAfterAlloc = incomeOverExp - centralAlloc;
