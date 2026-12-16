@@ -47,6 +47,57 @@ frappe.query_reports["Drishti Manpower budget"] = {
 			document.head.appendChild(style);
 		}
 
+		report.page.add_inner_button(__("Download Template"), function () {
+			downloadManpowerTemplate();
+		});
+
+		report.page.add_inner_button(__("Bulk Upload"), function () {
+			$("#drishti-manpower-bulk-file").trigger("click");
+		});
+
+		if (!document.getElementById("drishti-manpower-bulk-file")) {
+			const bulkInput = $('<input type="file" id="drishti-manpower-bulk-file" accept=".xlsx,.xls,.csv" style="display:none">');
+			report.page.main.append(bulkInput);
+			bulkInput.on("change", function () {
+				const file = this.files && this.files[0];
+				this.value = "";
+				if (!file) return;
+				const reader = new FileReader();
+				reader.onload = function (e) {
+					const content = String(e.target.result || "").split(",").pop();
+					frappe.call({
+						method: "custom_report.custom_report.report.drishti_manpower_budget.drishti_manpower_budget.import_manpower_budget_template",
+						args: { file_content: content, filename: file.name },
+						freeze: true,
+						freeze_message: __("Uploading Manpower Budget..."),
+						callback: function (r) {
+							const res = r.message || {};
+							const errors = res.errors || [];
+							let msg =
+								__("Rows processed: {0}", [res.rows_processed || 0]) +
+								"<br>" + __("Branches updated: {0}", [res.branches_updated || 0]) +
+								"<br>" + __("Cells updated: {0}", [res.cells_updated || 0]) +
+								"<br>" + __("Cells inserted: {0}", [res.cells_inserted || 0]) +
+								"<br>" + __("Blank cells skipped: {0}", [res.cells_skipped_blank || 0]);
+							if (errors.length) {
+								msg +=
+									"<br><br><strong>" + __("Errors") + ":</strong><br>" +
+									errors.slice(0, 20).map((err) => frappe.utils.escape_html(String(err))).join("<br>") +
+									(errors.length > 20 ? "<br>... +" + (errors.length - 20) + " more" : "");
+							}
+							frappe.msgprint({
+								title: __("Bulk Import Result"),
+								message: msg,
+								indicator: errors.length ? "orange" : "green",
+							});
+							report.refresh();
+						},
+					});
+				};
+				reader.readAsDataURL(file);
+			});
+		}
+
 		$(report.page.main).off("click", ".update-budget-btn").on("click", ".update-budget-btn", function () {
 			const branch = $(this).data("branch");
 			if (!branch) return;
@@ -186,6 +237,34 @@ function openBudgetDialog(branch, report) {
 
 			d.show();
 			d.fields_dict.budget_html.$wrapper.html(html);
+		},
+	});
+}
+
+function downloadManpowerTemplate() {
+	frappe.call({
+		method: "custom_report.custom_report.report.drishti_manpower_budget.drishti_manpower_budget.download_manpower_budget_template",
+		freeze: true,
+		freeze_message: __("Preparing template..."),
+		callback: function (r) {
+			const data = r.message || {};
+			if (!data.content) return;
+			const byteChars = atob(data.content);
+			const bytes = new Uint8Array(byteChars.length);
+			for (let i = 0; i < byteChars.length; i++) {
+				bytes[i] = byteChars.charCodeAt(i);
+			}
+			const blob = new Blob([bytes], {
+				type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+			});
+			const url = URL.createObjectURL(blob);
+			const a = document.createElement("a");
+			a.href = url;
+			a.download = data.filename || "drishti_manpower_budget_template.xlsx";
+			document.body.appendChild(a);
+			a.click();
+			a.remove();
+			URL.revokeObjectURL(url);
 		},
 	});
 }

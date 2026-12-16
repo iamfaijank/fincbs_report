@@ -8484,11 +8484,22 @@ class DrishtiDashboard {
 										self._plZoneBranchCache = { key: zonesVal, branches };
 										self._plZoneBranchCount = branches.length;
 										console.log("[PL] Sahayog Branch.zone SOL IDs:", branches.map((b) => b.sol_id), branches);
+										if (self.plData && self.plData.length) renderRows();
 									},
 								});
 							}
 						} else {
-							console.log("[PL] Sahayog Branch.zone SOL IDs: [] (no zone selected)");
+							frappe.call({
+									method: "custom_report.custom_report.doctype.profit_and_loss_report.profit_and_loss_report.get_sahayog_branches_by_zones",
+									args: { zones: zonesVal },
+									callback: function (r) {
+										const branches = (r && r.message) || [];
+										self._plZoneBranchCache = { key: zonesVal, branches };
+										self._plZoneBranchCount = branches.length;
+										console.log("[PL] Sahayog Branch.zone SOL IDs (All):", branches.map((b) => b.sol_id), branches);
+										if (self.plData && self.plData.length) renderRows();
+									},
+								});
 						}
 						const searchTrimmed = String(solVal || "").trim();
 						const excludedSearchSols = [1000, 1059, 1081];
@@ -8846,7 +8857,7 @@ const collapsed = !self.plCollapsed || self.plCollapsed[sch.schedule_number] !==
 							</tr>`;
 						const searchActive = rawPlSearch().trim() !== "";
 						const zoneActive = !!(self.selectedMisZones && self.selectedMisZones.length);
-						if (searchActive || zoneActive) {
+						{
 							const dateStr = container.find("#pl-date-filter").val() || "";
 							let months = 1;
 							if (dateStr) {
@@ -8857,8 +8868,8 @@ const collapsed = !self.plCollapsed || self.plCollapsed[sch.schedule_number] !==
 							const allocSearchText = String(rawPlSearch() || "").trim();
 							const allocSearchLower = allocSearchText.toLowerCase();
 							const allocIsNumeric = /^\d+$/.test(allocSearchText);
-							const searchedBranchInZone = zoneBranchesCache ? zoneBranchesCache.some((b) => allocIsNumeric ? parseInt(b.sol_id, 10) === parseInt(allocSearchText, 10) : String(b.sol_id || "").toLowerCase().includes(allocSearchLower) || String(b.branch || "").toLowerCase().includes(allocSearchLower)) : false;
-							const branchCountForAlloc = searchActive && searchedBranchInZone ? 1 : zoneActive ? (self._plZoneBranchCount || (zoneBranchesCache ? zoneBranchesCache.length : 0) || 1) : 1;
+							const searchedBranchInAlloc = allocSearchText && zoneBranchesCache ? zoneBranchesCache.some((b) => allocIsNumeric ? parseInt(b.sol_id, 10) === parseInt(allocSearchText, 10) : String(b.sol_id || "").toLowerCase().includes(allocSearchLower) || String(b.branch || "").toLowerCase().includes(allocSearchLower)) : (allocSearchText && allocIsNumeric);
+							const branchCountForAlloc = searchedBranchInAlloc ? 1 : (zoneBranchesCache ? zoneBranchesCache.length : 1);
 							const centralAlloc = months * 400000 * branchCountForAlloc;
 							const incomeAfterAlloc = incomeOverExp - centralAlloc;
 							const monthlyCentralAlloc = 400000 * branchCountForAlloc;
