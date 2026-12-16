@@ -1482,20 +1482,30 @@ def get_sahayog_branches_by_zones(zones=None):
 			zone_list = [z for z in zones if z and str(z).lower() != "all"]
 
 	normalized_zones = [str(z).strip().upper() for z in zone_list if str(z).strip()]
-	if not normalized_zones:
-		return []
 
-	branches = frappe.db.sql(
-		"""
-		SELECT name, sol_id, branch, zone
-		FROM `tabSahayog Branch`
-		WHERE UPPER(TRIM(zone)) IN ({placeholders})
-		  AND TRIM(sol_id) NOT IN ('1000', '01000', '001000', '1059', '01059', '001059', '1081', '01081', '001081')
-		ORDER BY zone, sol_id
-		""".format(placeholders=", ".join(["%s"] * len(normalized_zones))),
-		tuple(normalized_zones),
-		as_dict=True,
-	)
+	if normalized_zones:
+		branches = frappe.db.sql(
+			"""
+			SELECT name, sol_id, branch, zone
+			FROM `tabSahayog Branch`
+			WHERE UPPER(TRIM(zone)) IN ({placeholders})
+			  AND TRIM(sol_id) NOT IN ('1000', '01000', '001000', '1059', '01059', '001059', '1081', '01081', '001081')
+			ORDER BY zone, sol_id
+			""".format(placeholders=", ".join(["%s"] * len(normalized_zones))),
+			tuple(normalized_zones),
+			as_dict=True,
+		)
+	else:
+		# No zone selected: all branches (excl. 1000/1059/1081), for All-view allocation count.
+		branches = frappe.db.sql(
+			"""
+			SELECT name, sol_id, branch, zone
+			FROM `tabSahayog Branch`
+			WHERE TRIM(sol_id) NOT IN ('1000', '01000', '001000', '1059', '01059', '001059', '1081', '01081', '001081')
+			ORDER BY zone, sol_id
+			""",
+			as_dict=True,
+		)
 
 	# Respect Report Preference restrictions, same as PL summaries.
 	try:
