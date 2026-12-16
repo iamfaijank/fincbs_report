@@ -47,15 +47,18 @@ frappe.query_reports["Drishti Manpower budget"] = {
 			document.head.appendChild(style);
 		}
 
-		report.page.add_inner_button(__("Download Template"), function () {
-			downloadManpowerTemplate();
-		});
+		const canBulk = [ "Administrator", "hradmin@sahayog.com" ].includes(frappe.session.user);
+		if (canBulk) {
+			report.page.add_inner_button(__("Download Template"), function () {
+				downloadManpowerTemplate();
+			});
 
-		report.page.add_inner_button(__("Bulk Upload"), function () {
-			$("#drishti-manpower-bulk-file").trigger("click");
-		});
+			report.page.add_inner_button(__("Bulk Upload"), function () {
+				$("#drishti-manpower-bulk-file").trigger("click");
+			});
+		}
 
-		if (!document.getElementById("drishti-manpower-bulk-file")) {
+		if (canBulk && !document.getElementById("drishti-manpower-bulk-file")) {
 			const bulkInput = $('<input type="file" id="drishti-manpower-bulk-file" accept=".xlsx,.xls,.csv" style="display:none">');
 			report.page.main.append(bulkInput);
 			bulkInput.on("change", function () {
