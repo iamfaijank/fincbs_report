@@ -1227,8 +1227,7 @@ class DrishtiDashboard {
 			"staff_wise_demand_collection",
 			"agent_wise_demand_collection",
 			"maturity_tracker",
-			"rm_wise",
-			"staff_productivity"
+			"rm_wise"
 		];
 		this._downloadPermission = false;
 
@@ -10119,6 +10118,7 @@ const collapsed = !self.plCollapsed || self.plCollapsed[sch.schedule_number] !==
 							<input type="text" id="mis-sp-search" placeholder="Search staff, auth ID, branch, sol ID, designation..." style="padding: 5px 12px; border: 1px solid #cbd5e1; border-radius: 6px; min-width: 280px; background: white; color: #1b263b; font-size: 13px; outline: none;">
 							<button type="button" id="mis-sp-expand-toggle" style="background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; padding: 5px 12px; font-size: 12px; font-weight: 600; border-radius: 6px; cursor: pointer; white-space: nowrap; ${self.rankMode ? 'display: none;' : ''}">▼ Expand All</button>
 							<button type="button" id="mis-sp-refetch" style="background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; padding: 5px 12px; font-size: 12px; font-weight: 600; border-radius: 6px; cursor: pointer; white-space: nowrap;">⟳ Refetch</button>
+							${(dashboardInstance._isAdmin() || dashboardInstance._downloadPermission) ? '<button type="button" id="mis-sp-download" style="padding: 5px 12px; background: #0e5a68; color: #fff; border: 0; border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: 600; white-space: nowrap;">⬇ Download</button>' : ''}
 							<label style="display: inline-flex; align-items: center; gap: 6px; margin: 0; padding: 5px 12px; border: 1px solid ${self.rankMode ? '#417d81' : '#cbd5e1'}; border-radius: 6px; background: ${self.rankMode ? 'rgba(65,125,129,0.1)' : '#f8fafc'}; color: ${self.rankMode ? '#0f172a' : '#475569'}; font-size: 12px; font-weight: 700; cursor: pointer; user-select: none; white-space: nowrap;">
 								<input type="checkbox" id="mis-sp-rank-mode" ${self.rankMode ? 'checked' : ''} style="cursor: pointer; margin: 0; width: 14px; height: 14px; accent-color: #417d81;">
 								Rank Mode
@@ -10865,6 +10865,17 @@ const collapsed = !self.plCollapsed || self.plCollapsed[sch.schedule_number] !==
 						self.render(container, dashboardInstance, dashboardInstance._misRenderSeq);
 					});
 
+					container.off("click", "#mis-sp-download").on("click", "#mis-sp-download", function () {
+						const filtered = _getFilteredMISData(self);
+						const exportCsv = () => window.exportMisReportCsv(dashboardInstance, self, filtered);
+						if (window.exportMisReportCsv) {
+							exportCsv();
+						} else {
+							$.getScript("/assets/custom_report/js/mis_report_download.js")
+								.done(exportCsv)
+								.fail(() => frappe.msgprint(__("Download module failed to load. Please refresh the page and try again.")));
+						}
+					});
 
 					container.off("click", ".mis-sp-zone-tag-btn").on("click", ".mis-sp-zone-tag-btn", function () {
 						const z = $(this).data("zone");
