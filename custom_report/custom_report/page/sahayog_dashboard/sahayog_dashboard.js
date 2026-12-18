@@ -12977,6 +12977,13 @@ const collapsed = !self.plCollapsed || self.plCollapsed[sch.schedule_number] !==
 		}
 	}
 
+	_updateMisDownloadButton() {
+		if (!this.mis_container || !this.mis_container.length) return;
+		const activeId = this._visibleMisReportId(this.state.selectedMisReport);
+		const visible = this.downloadAllowedReports.includes(activeId) && this._downloadPermission;
+		this.mis_container.find("#mis-download-btn").toggle(!!visible);
+	}
+
 	initMisReportsContainer() {
 		// Preload the standalone MIS CSV download module (loaded on demand
 		// from the click handler if not yet ready)
@@ -13200,6 +13207,7 @@ const collapsed = !self.plCollapsed || self.plCollapsed[sch.schedule_number] !==
 			this.state.selectedMisReport = reportId;
 		}
 		let report = this.misReportsList.find(r => r.id === reportId);
+		this._updateMisDownloadButton();
 		const contentArea = this.mis_container.find("#mis-report-content-area");
 		const titleEl = this.mis_container.find("#mis-report-title");
 		if (report && contentArea.length) {
@@ -14335,6 +14343,7 @@ const collapsed = !self.plCollapsed || self.plCollapsed[sch.schedule_number] !==
 					self.data = r.message;
 					self.permissions = r.message.permissions;
 					self._downloadPermission = !!(self.permissions && self.permissions.allow_download_report);
+					self._updateMisDownloadButton();
  
 					// Check if data is empty (all zeros) - if so, try to get latest available date
 					if (self.branchData && self.branchData.length > 0) {
@@ -14505,6 +14514,7 @@ const collapsed = !self.plCollapsed || self.plCollapsed[sch.schedule_number] !==
 					self.data = r.message;
 					self.permissions = r.message.permissions;
 					self._downloadPermission = !!(self.permissions && self.permissions.allow_download_report);
+					self._updateMisDownloadButton();
  
 					if (self.permissions && self.permissions.has_access === false && !self.isBranchManager) {
 						self.page.main.html(`
