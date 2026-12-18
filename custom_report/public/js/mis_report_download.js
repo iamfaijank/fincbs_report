@@ -22,6 +22,83 @@
 			return;
 		}
 
+		const staffCsvCell = v => {
+			const s = String(v == null ? "" : v);
+			return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+		};
+
+		const isStaffProductivity = report && report.id === "staff_productivity";
+		if (isStaffProductivity) {
+			// Staff Productivity: keep the table's two header rows -
+			// group row (New Account Productivity, DD, RD, SMBG, Total Demand vs Collection, CASA)
+			// and the sub-product row under it.
+			const leadCols = [
+				["zone", "Zone"],
+				["region", "Region"],
+				["district", "District"],
+				["sol_id", "SOL ID"],
+				["branch_label", "Branch"],
+				["auth_id", "Auth ID"],
+				["designation", "Designation"],
+				["employee_name", "Staff Name"],
+			];
+			const groups = [
+				["New Account Productivity (BDE & BDO)", [
+					["dd_ac", "DD Ac"], ["dd_amt", "DD Amt"],
+					["smbg_ac", "SMBG Ac"], ["smbg_amt", "SMBG Amt"],
+					["rd_ac", "RD Ac"], ["rd_amt", "RD Amt"],
+					["fd_ac", "FD Ac"], ["fd_amt", "FD Amt"],
+					["fd_6m_ac", "FD 6M Ac"], ["fd_6m_amt", "FD 6M Amt"],
+					["dam_ac", "DAM Ac"], ["dam_amt", "DAM Amt"],
+					["mis_ac", "MIS Ac"], ["mis_amt", "MIS Amt"],
+					["total_ac", "Total Ac"], ["total_amt", "Total Amt"],
+				]],
+				["Daily Deposit (DD)", [["dd_demand", "Demand"], ["dd_collection", "Collection"]]],
+				["Recurring Deposit (RD)", [["rd_demand", "Demand"], ["rd_collection", "Collection"]]],
+				["SMBG", [["smbg_demand", "Demand"], ["smbg_collection", "Collection"]]],
+				["Total Demand vs Collection", [["total_demand", "Demand"], ["total_collection", "Collection"], ["coll_pct", "Coll %"]]],
+				["CASA", [["casa_sa", "Saving AC"], ["casa_ca", "Current AC"], ["casa_tasc", "TASC AC"], ["casa_ac", "Total AC"], ["casa_inc_mab", "Incr MAB"]]],
+			];
+			const flatCols = groups.reduce((acc, g) => acc.concat(g[1]), []);
+			const headerGroup = leadCols.map(c => c[1]);
+			const headerSub = leadCols.map(() => "");
+			groups.forEach(([groupName, cols]) => {
+				cols.forEach((col, idx) => {
+					headerGroup.push(idx === 0 ? groupName : "");
+					headerSub.push(col[1]);
+				});
+			});
+			const dataRows = filtered.map(r => {
+				const row = leadCols.map(([key]) => {
+					if (key === "branch_label") return r.branch_name || r.branch || "";
+					return r[key] == null ? "" : r[key];
+				});
+				flatCols.forEach(([key]) => {
+					if (key === "coll_pct") {
+						const demand = Number(r.total_demand) || 0;
+						const collection = Number(r.total_collection) || 0;
+						row.push(demand > 0 ? ((collection / demand) * 100).toFixed(2) : "0.00");
+					} else {
+						row.push(r[key] == null ? "" : r[key]);
+					}
+				});
+				return row;
+			});
+			const csv = [headerGroup, headerSub, ...dataRows].map(row => row.map(staffCsvCell).join(",")).join("\r\n");
+			const activeDate = (dashboardInstance && dashboardInstance.state && dashboardInstance.state.selectedDate) || $("#mis-date-filter").val() || "";
+			const datePart = /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(activeDate) ? activeDate.split("-").reverse().join("_") : "";
+			const fileName = "Staff_Productivity" + (datePart ? "_" + datePart : "") + ".csv";
+			const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" }));
+			const a = document.createElement("a");
+			a.href = url;
+			a.download = fileName;
+			document.body.appendChild(a);
+			a.click();
+			document.body.removeChild(a);
+			URL.revokeObjectURL(url);
+			return;
+		}
+
 		// Flatten nested `details` (per auth/agent rows) under each branch row:
 		// Branch Total row -> Agent rows (grouped by auth)
 		let rows = [];
