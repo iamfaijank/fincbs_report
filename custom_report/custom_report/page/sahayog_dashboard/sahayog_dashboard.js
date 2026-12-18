@@ -1227,7 +1227,8 @@ class DrishtiDashboard {
 			"staff_wise_demand_collection",
 			"agent_wise_demand_collection",
 			"maturity_tracker",
-			"rm_wise"
+			"rm_wise",
+			"staff_productivity"
 		];
 		this._downloadPermission = false;
 
