@@ -22,10 +22,11 @@
 			return;
 		}
 
-		const staffCsvCell = v => {
-			const s = String(v == null ? "" : v);
-			return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
-		};
+		const staffHtmlEsc = v => String(v == null ? "" : v)
+			.replace(/&/g, "&amp;")
+			.replace(/</g, "&lt;")
+			.replace(/>/g, "&gt;")
+			.replace(/"/g, "&quot;");
 
 		const isStaffProductivity = report && report.id === "staff_productivity";
 		if (isStaffProductivity) {
@@ -60,35 +61,38 @@
 				["CASA", [["casa_sa", "Saving AC"], ["casa_ca", "Current AC"], ["casa_tasc", "TASC AC"], ["casa_ac", "Total AC"], ["casa_inc_mab", "Incr MAB"]]],
 			];
 			const flatCols = groups.reduce((acc, g) => acc.concat(g[1]), []);
-			const headerGroup = leadCols.map(c => c[1]);
-			const headerSub = leadCols.map(() => "");
-			groups.forEach(([groupName, cols]) => {
-				cols.forEach((col, idx) => {
-					headerGroup.push(idx === 0 ? groupName : "");
-					headerSub.push(col[1]);
-				});
-			});
-			const dataRows = filtered.map(r => {
-				const row = leadCols.map(([key]) => {
-					if (key === "branch_label") return r.branch_name || r.branch || "";
-					return r[key] == null ? "" : r[key];
+			const leadHeaders = leadCols.map(([, label]) => `<th rowspan="2">${staffHtmlEsc(label)}</th>`).join("");
+			const groupHeaders = groups.map(([groupName, cols]) => `<th colspan="${cols.length}">${staffHtmlEsc(groupName)}</th>`).join("");
+			const subHeaders = groups.reduce((acc, [, cols]) => acc + cols.map(([, label]) => `<th>${staffHtmlEsc(label)}</th>`).join(""), "");
+			const bodyRows = filtered.map(r => {
+				const cells = leadCols.map(([key]) => {
+					const value = key === "branch_label" ? (r.branch_name || r.branch || "") : r[key];
+					return `<td>${staffHtmlEsc(value)}</td>`;
 				});
 				flatCols.forEach(([key]) => {
 					if (key === "coll_pct") {
 						const demand = Number(r.total_demand) || 0;
 						const collection = Number(r.total_collection) || 0;
-						row.push(demand > 0 ? ((collection / demand) * 100).toFixed(2) : "0.00");
+						cells.push(`<td style="text-align:right;">${demand > 0 ? ((collection / demand) * 100).toFixed(2) : "0.00"}</td>`);
 					} else {
-						row.push(r[key] == null ? "" : r[key]);
+						const value = r[key];
+						cells.push(`<td style="text-align:right;">${staffHtmlEsc(value)}</td>`);
 					}
 				});
-				return row;
-			});
-			const csv = [headerGroup, headerSub, ...dataRows].map(row => row.map(staffCsvCell).join(",")).join("\r\n");
+				return `<tr>${cells.join("")}</tr>`;
+			}).join("");
+			const sheetHtml = `<html><head><meta charset="utf-8"><style>
+				table { border-collapse: collapse; }
+				th, td { border: 1px solid #94a3b8; padding: 2px 6px; font-size: 12px; }
+				th { background: #e2e8f0; }
+			</style></head><body><table>
+				<thead><tr>${leadHeaders}${groupHeaders}</tr><tr>${subHeaders}</tr></thead>
+				<tbody>${bodyRows}</tbody>
+			</table></body></html>`;
 			const activeDate = (dashboardInstance && dashboardInstance.state && dashboardInstance.state.selectedDate) || $("#mis-date-filter").val() || "";
 			const datePart = /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(activeDate) ? activeDate.split("-").reverse().join("_") : "";
-			const fileName = "Staff_Productivity" + (datePart ? "_" + datePart : "") + ".csv";
-			const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" }));
+			const fileName = "Staff_Productivity" + (datePart ? "_" + datePart : "") + ".xls";
+			const url = URL.createObjectURL(new Blob([sheetHtml], { type: "application/vnd.ms-excel" }));
 			const a = document.createElement("a");
 			a.href = url;
 			a.download = fileName;
