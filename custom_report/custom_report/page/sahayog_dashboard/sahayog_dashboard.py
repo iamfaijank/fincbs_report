@@ -343,14 +343,10 @@ def get_user_report_permissions(user):
         "allow_download_report": False
     }
 
-    # Administrator always has full unrestricted access to all zones and branches
+    # Administrator always has full unrestricted access to all zones and branches,
+    # and can download by default.
     if user == "Administrator":
-        permissions["allow_download_report"] = False
-        # Check if admin has a Report Preference with download enabled
-        admin_pref = frappe.db.get_value("Report Preference", {"user": user}, "name")
-        if admin_pref:
-            admin_doc = frappe.get_doc("Report Preference", admin_pref)
-            permissions["allow_download_report"] = admin_doc.get("allow_download_report") or False
+        permissions["allow_download_report"] = True
         return permissions
 
     # Check Employee record for designation & sahayog_branch
@@ -389,6 +385,8 @@ def get_user_report_permissions(user):
         permissions["is_restricted"] = True
         permissions["all_regions"] = doc.get("all_regions") or False
         permissions["allow_download_report"] = doc.get("allow_download_report") or False
+        if "System Manager" in frappe.get_roles(user):
+            permissions["allow_download_report"] = True
         
         # Query child tables directly (avoids ORM caching issues)
         permissions["zones"] = frappe.db.get_all("Zone Items", filters={"parent": pref_name, "parentfield": "zone"}, pluck="zone") or []
@@ -444,6 +442,7 @@ def get_user_report_permissions(user):
 
     if not pref_name:
         if "System Manager" in frappe.get_roles(user):
+            permissions["allow_download_report"] = True
             return permissions
         # Non-BM with no Report Preference → no data (has_access False)
         # BM fallback already handled above (is_branch_manager), so deny here
