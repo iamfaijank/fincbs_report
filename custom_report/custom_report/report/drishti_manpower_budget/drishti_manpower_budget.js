@@ -1,8 +1,14 @@
 // Copyright (c) 2026, atul and contributors
 // For license information, please see license.txt
 
-const EXCLUDED_BRANCH_NAMES = ["1000", "1059", "1081"];
-const EXCLUDED_SOL_IDS = ["1000", "01000", "001000", "1059", "01059", "001059", "1081", "01081", "001081"];
+const EXCLUDED_BRANCH_NAMES = ["1000", "1031", "1059", "1081", "1104"];
+const EXCLUDED_SOL_IDS = [
+	"1000", "01000", "001000",
+	"1031", "01031", "001031",
+	"1059", "01059", "001059",
+	"1081", "01081", "001081",
+	"1104", "01104", "001104",
+];
 const EXCLUDED_BRANCH_TYPE = "Zonal";
 
 frappe.query_reports["Drishti Manpower budget"] = {
