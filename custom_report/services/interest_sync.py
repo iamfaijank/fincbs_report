@@ -266,6 +266,8 @@ def run_calculation(details, imported_transactions):
 	return {
 		"opening_date": to_iso_date(opn_dt_obj),
 		"closing_date": to_iso_date(mat_dt_obj),
+		"installment_amount": planned_installment,
+		"applied_rate": app_rate,
 		"interest": final_interest,
 		"principal": final_principal,
 		"finacle_maturity_amount": float(details.get("maturity_amount") or 0),
@@ -342,6 +344,8 @@ def process_single_account(acc):
 				"status": "Success",
 				"opening_date": calc.get("opening_date"),
 				"closing_date": calc.get("closing_date"),
+				"installment_amount": calc.get("installment_amount", 0.0),
+				"applied_rate": calc.get("applied_rate", 0.0),
 				"principle_amount": calc.get("principal", 0.0),
 				"ineterest_calculated": calc.get("interest", 0.0),
 				"maturity_amount": calc.get("finacle_maturity_amount", 0.0),
@@ -429,9 +433,9 @@ def resolve_file_path(file_path=None):
 
 	attached_file = frappe.db.get_single_value("Interest Settings", "interest_log_file")
 	if not attached_file:
-		default_path = "/home/talib/Downloads/TD_Migrated.xlsx"
-		if os.path.exists(default_path):
-			return default_path
+		for default_path in ("/home/talib/Documents/TD_Migrated.xlsx", "/home/talib/Downloads/TD_Migrated.xlsx"):
+			if os.path.exists(default_path):
+				return default_path
 		raise ValueError("No file found! Please upload file in Interest Settings or provide file_path.")
 
 	if attached_file.startswith("/"):
@@ -455,108 +459,145 @@ def _init_thread_worker(site_name="sahayog.com"):
 
 def sync_interest_logs(file_path=None, batch_size=50, workers=8, limit=None):
 	"""
+	Reads accounts from the Excel file and atomically writes calculated results
+	back into the same Excel file (without using the Interest Log DocType).
 	Execute with:
 	bench --site sahayog.com execute custom_report.services.interest_sync.sync_interest_logs
 	Optional:
-	bench --site sahayog.com execute custom_report.services.interest_sync.sync_interest_logs --kwargs "{'workers': 8, 'batch_size': 50}"
+	bench --site sahayog.com execute custom_report.services.interest_sync.sync_interest_logs --kwargs "{'file_path': '/home/talib/Documents/TD_Migrated.xlsx', 'workers': 8, 'batch_size': 50}"
 	"""
 	site_name = frappe.local.site if getattr(frappe, "local", None) and getattr(frappe.local, "site", None) else "sahayog.com"
 	actual_file = resolve_file_path(file_path)
-	print(f"\n[INFO] Starting Fast Multithreaded Interest Sync using file: {actual_file} (Workers: {workers})")
+	tmp_file = f"{actual_file}.tmp.xlsx"
+	print(f"\n[INFO] Starting Fast Multithreaded Interest Sync (same-file write): {actual_file} (Workers: {workers})")
 
-	wb = openpyxl.load_workbook(actual_file, read_only=True)
-	sheet = wb.active
+	wb_in = openpyxl.load_workbook(actual_file, read_only=True, data_only=True)
+	sheet_in = wb_in.active
 
-	# Pre-fetch existing completed accounts
-	existing = set(frappe.get_all("Interest Log", filters={"status": "Success"}, fields=["account_number"], as_list=True))
-	processed_accounts = {str(r[0]).strip() for r in existing if r and r[0]}
-	print(f"[INFO] Existing successful records already in Interest Log: {len(processed_accounts)}")
+	rows = sheet_in.iter_rows(values_only=True)
+	headers = list(next(rows, None) or [])
+	if not headers:
+		wb_in.close()
+		print("[ERROR] Excel file is empty.")
+		return
+
+	wb_out = openpyxl.Workbook(write_only=True)
+	sheet_out = wb_out.create_sheet(title=sheet_in.title or "Sheet1")
+	sheet_out.append(headers)
+
+	header_map = {str(h).strip().lower(): idx for idx, h in enumerate(headers) if h is not None}
+	num_cols = len(headers)
+
+	def col_idx(*names, default=None):
+		for n in names:
+			if n in header_map:
+				return header_map[n]
+		return default
+
+	acc_idx = col_idx("account_number", default=0)
+	opn_idx = col_idx("opening date")
+	mat_idx = col_idx("maturity date date", "maturity date")
+	inst_idx = col_idx("installment amount")
+	roi_idx = col_idx("interest roi(in %)", "interest roi")
+	int_idx = col_idx("ineterest calculated", "interest calculated")
+	prin_idx = col_idx("principle amount", "principal amount")
+	mat_amt_idx = col_idx("maturity amount(upto 5/12/2024)", "maturity amount")
+
+	def apply_result(row_list, res):
+		if len(row_list) < num_cols:
+			row_list.extend([None] * (num_cols - len(row_list)))
+		if res and res.get("status") == "Success":
+			if opn_idx is not None:
+				row_list[opn_idx] = res.get("opening_date")
+			if mat_idx is not None:
+				row_list[mat_idx] = res.get("closing_date")
+			if inst_idx is not None:
+				row_list[inst_idx] = res.get("installment_amount", 0.0)
+			if roi_idx is not None:
+				row_list[roi_idx] = res.get("applied_rate", 0.0)
+			if int_idx is not None:
+				row_list[int_idx] = res.get("ineterest_calculated", 0.0)
+			if prin_idx is not None:
+				row_list[prin_idx] = res.get("principle_amount", 0.0)
+			if mat_amt_idx is not None:
+				row_list[mat_amt_idx] = res.get("final_net_settlement", 0.0)
+		return row_list
+
+	total_rows = int(limit) if limit else ((sheet_in.max_row - 1) if sheet_in.max_row else None)
+	pbar = tqdm(total=total_rows, desc="Calculating Interest", unit="rec", dynamic_ncols=True)
 
 	total_processed = 0
 	success_count = 0
 	failed_count = 0
 	skipped_count = 0
-
-	rows = sheet.iter_rows(values_only=True)
-	headers = next(rows, None)
-	if not headers:
-		print("[ERROR] Excel file is empty.")
-		return
-
-	header_map = {str(h).strip().lower(): idx for idx, h in enumerate(headers) if h is not None}
-	acc_idx = header_map.get("account_number", 0)
-
-	total_rows = int(limit) if limit else ((sheet.max_row - 1) if sheet.max_row else None)
-	pbar = tqdm(total=total_rows, desc="Calculating Interest", unit="rec", dynamic_ncols=True)
-
 	pending_batch = []
-	buffer_records = []
+	interrupted = False
 
-	def flush_buffer():
-		nonlocal buffer_records
-		if buffer_records:
-			bulk_insert_logs(buffer_records)
-			buffer_records = []
+	def flush_batch(executor):
+		nonlocal pending_batch, total_processed, success_count, failed_count
+		if not pending_batch:
+			return
+		# Map account -> future so output preserves exact row order
+		futures = {executor.submit(process_single_account, acc): acc for acc, _ in pending_batch if acc}
+		results = {}
+		for fut in as_completed(futures):
+			acc = futures[fut]
+			res = fut.result()
+			results[acc] = res
+			if res["status"] == "Success":
+				success_count += 1
+			else:
+				failed_count += 1
+			total_processed += 1
+			pbar.update(1)
+			pbar.set_postfix({"ok": success_count, "fail": failed_count, "skip": skipped_count})
+
+		for acc, row_list in pending_batch:
+			sheet_out.append(apply_result(row_list, results.get(acc)) if acc else row_list)
+		pending_batch = []
 
 	try:
 		with ThreadPoolExecutor(max_workers=int(workers), initializer=_init_thread_worker, initargs=(site_name,)) as executor:
-			for row in rows:
-				if limit and total_processed >= int(limit):
-					break
-
-				raw_acc = row[acc_idx] if len(row) > acc_idx else None
-				if not raw_acc:
+			for raw_row in rows:
+				row_list = list(raw_row)
+				if limit and (total_processed + len([a for a, _ in pending_batch if a])) >= int(limit):
+					flush_batch(executor)
+					sheet_out.append(row_list)
 					continue
 
-				acc = str(raw_acc).split(".")[0].strip()
-				if not acc:
-					continue
+				raw_acc = row_list[acc_idx] if len(row_list) > acc_idx else None
+				acc = str(raw_acc).split(".")[0].strip() if raw_acc else ""
+				already_done = opn_idx is not None and len(row_list) > opn_idx and bool(row_list[opn_idx])
 
-				if acc in processed_accounts:
-					skipped_count += 1
-					pbar.update(1)
-					pbar.set_postfix({"ok": success_count, "fail": failed_count, "skip": skipped_count})
-					continue
-
-				pending_batch.append(acc)
-
-				if len(pending_batch) >= int(batch_size):
-					futures = {executor.submit(process_single_account, a): a for a in pending_batch}
-					for fut in as_completed(futures):
-						res = fut.result()
-						buffer_records.append(res)
-						if res["status"] == "Success":
-							success_count += 1
-						else:
-							failed_count += 1
-						total_processed += 1
+				if not acc or already_done:
+					if already_done:
+						skipped_count += 1
 						pbar.update(1)
 						pbar.set_postfix({"ok": success_count, "fail": failed_count, "skip": skipped_count})
+					pending_batch.append((None, row_list))
+					if len(pending_batch) >= int(batch_size) and not any(a for a, _ in pending_batch):
+						for _, rl in pending_batch:
+							sheet_out.append(rl)
+						pending_batch = []
+					continue
 
-					flush_buffer()
-					pending_batch = []
+				pending_batch.append((acc, row_list))
+				if sum(1 for a, _ in pending_batch if a) >= int(batch_size):
+					flush_batch(executor)
 
-			# Process remainder batch
-			if pending_batch:
-				futures = {executor.submit(process_single_account, a): a for a in pending_batch}
-				for fut in as_completed(futures):
-					res = fut.result()
-					buffer_records.append(res)
-					if res["status"] == "Success":
-						success_count += 1
-					else:
-						failed_count += 1
-					total_processed += 1
-					pbar.update(1)
-					pbar.set_postfix({"ok": success_count, "fail": failed_count, "skip": skipped_count})
-
-				flush_buffer()
-
+			flush_batch(executor)
 	except (KeyboardInterrupt, SystemExit):
-		print("\n[STOP] Gracefully stopping by user. Flushing active buffer...")
-		flush_buffer()
+		interrupted = True
+		print("\n[STOP] Gracefully stopping by user. Copying remaining rows safely...")
+		for _, row_list in pending_batch:
+			sheet_out.append(row_list)
+		for raw_row in rows:
+			sheet_out.append(list(raw_row))
 	finally:
-		flush_buffer()
 		pbar.close()
-		wb.close()
-		print(f"\n[DONE] Finished! Total Processed: {total_processed} | Success: {success_count} | Failed: {failed_count} | Skipped: {skipped_count}")
+		wb_in.close()
+		wb_out.save(tmp_file)
+		wb_out.close()
+		os.replace(tmp_file, actual_file)
+		status_note = "Partial save" if interrupted else "Finished"
+		print(f"\n[DONE] {status_note} -> {actual_file} | Total Processed: {total_processed} | Success: {success_count} | Failed: {failed_count} | Skipped: {skipped_count}")
