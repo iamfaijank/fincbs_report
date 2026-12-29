@@ -1203,6 +1203,7 @@ class DrishtiDashboard {
 			selectedMisReport: "rd_smbg_pending",
 			categoryViewMode: "table",
 			zoneViewMode: "table",
+			casaBasis: "with",
 			productViewMode: "table",
 			agentViewMode: "table",
 			branchViewMode: "table",
@@ -13344,23 +13345,29 @@ const collapsed = !self.plCollapsed || self.plCollapsed[sch.schedule_number] !==
                         <span class="summary-subtext success" id="summary-target-label">Monthly target</span>
                     </div>
                 </div>
-                <div class="summary-card">
-                    <div class="summary-info">
-                        <span class="summary-label">Achievement<br><span style="display: inline-block; background: rgba(65, 125, 129, 0.12); color: #346569; padding: 1px 5px; border-radius: 4px; font-size: 9px; font-weight: 700; margin-top: 2px;">(With CASA)</span></span>
+                <button type="button" class="summary-card summary-card-slicer" role="radio" aria-checked="true" data-casa-basis="with">
+                    <div class="summary-info" style="width: 100%;">
+                        <div class="slicer-head">
+                            <span class="summary-label">Achievement<br><span class="casa-tag">(With CASA)</span></span>
+                            <span class="casa-radio" aria-hidden="true"></span>
+                        </div>
                         <span class="summary-value" id="summary-achievement-amount">₹91.45 Cr</span>
                         <span class="summary-subtext danger" id="summary-achievement-pct">57.9% achieved</span>
                     </div>
-                </div>
-                <div class="summary-card">
-                    <div class="summary-info">
-                        <span class="summary-label">Achievement<br><span style="display: inline-block; background: rgba(65, 125, 129, 0.12); color: #346569; padding: 1px 5px; border-radius: 4px; font-size: 9px; font-weight: 700; margin-top: 2px;">(Without CASA)</span></span>
+                </button>
+                <button type="button" class="summary-card summary-card-slicer" role="radio" aria-checked="false" data-casa-basis="without">
+                    <div class="summary-info" style="width: 100%;">
+                        <div class="slicer-head">
+                            <span class="summary-label">Achievement<br><span class="casa-tag">(Without CASA)</span></span>
+                            <span class="casa-radio" aria-hidden="true"></span>
+                        </div>
                         <span class="summary-value" id="summary-achievement-no-casa-amount">₹0</span>
                         <span class="summary-subtext danger" id="summary-achievement-no-casa-pct">0.00% achieved</span>
                     </div>
-                </div>
+                </button>
                 <div class="summary-card">
                     <div class="summary-info">
-                        <span class="summary-label">Ach Gap</span>
+                        <span class="summary-label">Ach Gap <span class="casa-tag casa-basis-tag">With CASA</span></span>
                         <span class="summary-value" id="summary-gap-amount">₹0</span>
                         <span class="summary-subtext danger" id="summary-gap-subtext">0% gap</span>
                     </div>
@@ -13374,14 +13381,14 @@ const collapsed = !self.plCollapsed || self.plCollapsed[sch.schedule_number] !==
                 </div>
                 <div class="summary-card">
                     <div class="summary-info">
-                        <span class="summary-label">Actual DRR</span>
+                        <span class="summary-label">Actual DRR <span class="casa-tag casa-basis-tag">With CASA</span></span>
                         <span class="summary-value" id="summary-actual-drr">-</span>
                         <span class="summary-subtext success">&nbsp;</span>
                     </div>
                 </div>
                 <div class="summary-card">
                     <div class="summary-info">
-                        <span class="summary-label">Required DRR</span>
+                        <span class="summary-label">Required DRR <span class="casa-tag casa-basis-tag">With CASA</span></span>
                         <span class="summary-value" id="summary-required-drr">-</span>
                         <span class="summary-subtext success">&nbsp;</span>
                     </div>
@@ -13407,6 +13414,14 @@ const collapsed = !self.plCollapsed || self.plCollapsed[sch.schedule_number] !==
         `;
 
 		$(html).appendTo(this.drishti_container);
+
+		this.page.main.find(".summary-card-slicer").on("click", (e) => {
+			const basis = $(e.currentTarget).attr("data-casa-basis") === "without" ? "without" : "with";
+			if (this.state.casaBasis === basis) return;
+			this.state.casaBasis = basis;
+			this.renderDependentKpiCards();
+		});
+		this.applyCasaBasisToZoneTable();
 
 		if (isSystemManager) {
 			this.page.main.find("#btn-refresh-branch-cache").on("click", (e) => {
@@ -15521,7 +15536,7 @@ const collapsed = !self.plCollapsed || self.plCollapsed[sch.schedule_number] !==
 			}
 
 			const thStyle = highlightStyle ? "background: #6ca8ac !important; color: #ffffff !important; border-bottom: 2px solid #558a8e !important;" : "background: #ffffff; color: #1b263b;";
-			html += `<th colspan="9" style="${thStyle}">${displayYear}${daysLeftIndicator}</th>`;
+			html += `<th class="zone-month-span-th" colspan="5" style="${thStyle}">${displayYear}${daysLeftIndicator}</th>`;
 		});
 
 		html += '</tr><tr class="zone-table-subheader zone-group-header">';
@@ -19118,8 +19133,41 @@ const collapsed = !self.plCollapsed || self.plCollapsed[sch.schedule_number] !==
 		pctNoCasaEl.css("color", `hsl(${hueNoCasa}, 85%, ${lightnessNoCasa})`);
 		pctNoCasaEl.removeClass("success danger");
 
-		// 3. Gap Calculation & Subtext
-		const gap = totalTarget - totalAch;
+		// 3. Active Zones - Unique zones in reaggregated data
+		const activeZonesCount = reaggregatedZoneData.filter((item) => item.isZoneTotal).length;
+		this.page.main.find("#summary-active-zones").text(activeZonesCount + " Zones");
+
+		// 4. Cache totals and render basis-dependent KPIs (Gap, Actual DRR, Required DRR) + table toggle
+		this._summaryTotals = {
+			target: totalTarget,
+			achWithCasa: totalAch,
+			achWithoutCasa: totalAchWithoutCasa,
+		};
+		this.renderDependentKpiCards();
+	}
+
+	applyCasaBasisToZoneTable() {
+		const basis = this.state.casaBasis === "without" ? "without" : "with";
+		if (this.drishti_container) {
+			this.drishti_container.attr("data-casa-basis", basis);
+		}
+		this.page.main.find(".zone-month-span-th").attr("colspan", "5");
+	}
+
+	renderDependentKpiCards() {
+		const totals = this._summaryTotals || { target: 0, achWithCasa: 0, achWithoutCasa: 0 };
+		const isWithout = this.state.casaBasis === "without";
+		const basis = isWithout ? "without" : "with";
+		const label = isWithout ? "Without CASA" : "With CASA";
+		const totalTarget = totals.target;
+		const activeAch = isWithout ? totals.achWithoutCasa : totals.achWithCasa;
+
+		this.page.main.find(".summary-card-slicer").each((_, el) => {
+			$(el).attr("aria-checked", $(el).attr("data-casa-basis") === basis ? "true" : "false");
+		});
+		this.page.main.find(".casa-basis-tag").text(label);
+
+		const gap = totalTarget - activeAch;
 		const gapAmount = gap > 0 ? gap : 0;
 		this.page.main.find("#summary-gap-amount").text("₹" + this.formatCurrency(gapAmount));
 
@@ -19136,13 +19184,9 @@ const collapsed = !self.plCollapsed || self.plCollapsed[sch.schedule_number] !==
 			gapSubtextEl.css("color", "").removeClass("danger success").addClass("muted");
 		}
 
-		// 4. Active Zones - Unique zones in reaggregated data
-		const activeZonesCount = reaggregatedZoneData.filter((item) => item.isZoneTotal).length;
-		this.page.main.find("#summary-active-zones").text(activeZonesCount + " Zones");
-
-		// 5. DRR - Daily Required Rate
-		this._drrTotals = { ach: totalAch, target: totalTarget };
+		this._drrTotals = { ach: activeAch, target: totalTarget };
 		this.renderDrrCards();
+		this.applyCasaBasisToZoneTable();
 	}
 
 	renderDrrCards() {
@@ -20456,6 +20500,55 @@ const collapsed = !self.plCollapsed || self.plCollapsed[sch.schedule_number] !==
                 }
                 .summary-card:hover {
                     transform: translateY(-2px);
+                }
+                .summary-card-slicer {
+                    cursor: pointer;
+                    text-align: left;
+                    font: inherit;
+                    color: inherit;
+                    transition: border-color 0.15s ease, background 0.15s ease, transform 0.2s ease;
+                }
+                .summary-card-slicer:hover {
+                    border-color: #417d81;
+                }
+                .summary-card-slicer[aria-checked="true"] {
+                    border-color: #417d81;
+                    background: #eef8f8;
+                    box-shadow: inset 0 0 0 1px #417d81;
+                }
+                .slicer-head {
+                    display: flex;
+                    align-items: flex-start;
+                    justify-content: space-between;
+                    gap: 6px;
+                    width: 100%;
+                }
+                .casa-radio {
+                    width: 14px;
+                    height: 14px;
+                    border-radius: 50%;
+                    border: 2px solid #cbd5e1;
+                    flex: none;
+                    margin-top: 2px;
+                }
+                .summary-card-slicer[aria-checked="true"] .casa-radio {
+                    border-color: #417d81;
+                    background: radial-gradient(#417d81 0 45%, transparent 50%);
+                }
+                .casa-tag {
+                    display: inline-block;
+                    background: rgba(65, 125, 129, 0.12);
+                    color: #346569;
+                    padding: 1px 5px;
+                    border-radius: 4px;
+                    font-size: 9px;
+                    font-weight: 700;
+                    margin-top: 2px;
+                    white-space: nowrap;
+                }
+                [data-casa-basis="with"] .zc-without,
+                [data-casa-basis="without"] .zc-with {
+                    display: none !important;
                 }
                 .summary-info {
                     display: flex;
