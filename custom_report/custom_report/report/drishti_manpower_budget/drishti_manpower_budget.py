@@ -3,11 +3,26 @@
 
 import frappe
 
+EXCLUDED_BRANCH_NAMES = ("1000", "1059", "1081")
+EXCLUDED_SOL_IDS = ("1000", "01000", "001000", "1059", "01059", "001059", "1081", "01081", "001081")
+EXCLUDED_BRANCH_TYPE = "Zonal"
+
+
+def _excluded_branch_sql(alias="sb"):
+	prefix = f"{alias}." if alias else ""
+	sol_list = ", ".join(f"'{s}'" for s in EXCLUDED_SOL_IDS)
+	name_list = ", ".join(f"'{n}'" for n in EXCLUDED_BRANCH_NAMES)
+	return (
+		f"TRIM(COALESCE({prefix}sol_id, '')) NOT IN ({sol_list})"
+		f" AND {prefix}name NOT IN ({name_list})"
+		f" AND COALESCE({prefix}branch_type, '') != '{EXCLUDED_BRANCH_TYPE}'"
+	)
+
 
 def execute(filters=None):
 	filters = filters or {}
 
-	conditions = ""
+	conditions = f" and {_excluded_branch_sql('sb')}"
 	values = {}
 	if filters.get("zone"):
 		conditions += " and sb.zone = %(zone)s"
@@ -143,7 +158,7 @@ def execute(filters=None):
 		"label": "Update BUDGET",
 		"fieldname": "update_budget",
 		"fieldtype": "Button",
-		"width": 120,
+		"width": 180,
 	})
 	for row in data:
 		row["update_budget"] = "Update"
@@ -271,10 +286,10 @@ def download_manpower_budget_template():
 	from openpyxl.utils import get_column_letter
 
 	branches = frappe.db.sql(
-		"""
+		f"""
 		SELECT name, sol_id, branch, zone
 		FROM `tabSahayog Branch`
-		WHERE TRIM(sol_id) NOT IN ('1000', '01000', '001000', '1059', '01059', '001059', '1081', '01081', '001081')
+		WHERE {_excluded_branch_sql("")}
 		ORDER BY zone, sol_id
 		""",
 		as_dict=True,
