@@ -1,0 +1,1620 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>DJFM CONTEST 2026-2027 — Sahayog</title>
+  <link rel="icon" href="{{ favicon }}" />
+  <link rel="shortcut icon" href="{{ favicon }}" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+      --surface-base: oklch(100% 0 0);
+      --surface-gray-1: oklch(97.9% 0 0);
+      --surface-gray-2: oklch(96.4% 0 0);
+      --surface-gray-3: oklch(94.6% 0 0);
+      --surface-gray-0: color-mix(in oklab, var(--surface-gray-1) 50%, transparent);
+      --outline-gray-1: oklch(94.6% 0 0);
+      --outline-gray-2: oklch(91.3% 0 0);
+      --outline-gray-3: oklch(83% 0 0);
+      --outline-gray-1-5: color-mix(in oklab, var(--outline-gray-1) 60%, var(--outline-gray-2));
+      --ink-gray-9: oklch(16.8% 0 0);
+      --ink-gray-7: oklch(34.1% 0 0);
+      --ink-gray-6: oklch(43.9% 0 0);
+      --ink-gray-5: oklch(58.6% 0 0);
+      --ink-gray-4: oklch(68.3% 0 0);
+      --brand: oklch(16.8% 0 0);
+      --brand-hover: oklch(34.1% 0 0);
+      --brand-ink: oklch(100% 0 0);
+      --good: oklch(48.6% 0.117 155.335);
+      --good-soft: oklch(96.5% 0.03 155.987);
+      --warn: oklch(51.5% 0.116 56.423);
+      --warn-soft: oklch(96.7% 0.045 91.733);
+      --accent: oklch(16.8% 0 0);
+      --accent-soft: oklch(94.6% 0 0);
+      --accent-border: oklch(83% 0 0);
+      --accent-ink: oklch(16.8% 0 0);
+      --sidebar-w: 248px;
+      --sidebar-w-collapsed: 52px;
+      --header-h: 48px;
+    }
+
+    [data-theme="dark"] {
+      --surface-base: oklch(20.5% 0 0);
+      --surface-gray-1: oklch(23.9% 0 0);
+      --surface-gray-2: oklch(28.1% 0 0);
+      --surface-gray-3: oklch(34.1% 0 0);
+      --surface-gray-0: color-mix(in oklab, var(--surface-gray-1) 35%, transparent);
+      --outline-gray-1: oklch(26% 0 0);
+      --outline-gray-2: oklch(34.1% 0 0);
+      --outline-gray-3: oklch(37.9% 0 0);
+      --outline-gray-1-5: color-mix(in oklab, var(--outline-gray-1) 80%, var(--outline-gray-2));
+      --ink-gray-9: oklch(97.9% 0 0);
+      --ink-gray-7: oklch(75.4% 0 0);
+      --ink-gray-6: oklch(68.3% 0 0);
+      --ink-gray-5: oklch(58% 0 0);
+      --ink-gray-4: oklch(58% 0 0);
+      --brand: oklch(97.9% 0 0);
+      --brand-hover: oklch(88.5% 0 0);
+      --brand-ink: oklch(20.5% 0 0);
+      --good: oklch(72.3% 0.145 155.335);
+      --good-soft: oklch(29.5% 0.057 157.43);
+      --warn: oklch(79.5% 0.125 75);
+      --warn-soft: oklch(30.3% 0.062 60.12);
+      --accent: oklch(97.9% 0 0);
+      --accent-soft: oklch(28.1% 0 0);
+      --accent-border: oklch(37.9% 0 0);
+      --accent-ink: oklch(97.9% 0 0);
+      color-scheme: dark;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background: var(--surface-base);
+      color: var(--ink-gray-9);
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+      font-size: 14px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button, input, select { font: inherit; color: inherit; }
+    button { background: transparent; border: 0; cursor: pointer; }
+    a { color: inherit; text-decoration: none; }
+
+    /* Pilot-style thin overlay scrollbars */
+    * { scrollbar-width: thin; scrollbar-color: transparent transparent; }
+    *:hover { scrollbar-color: var(--outline-gray-3) transparent; }
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: transparent; border-radius: 9999px; }
+    :hover::-webkit-scrollbar-thumb { background: var(--outline-gray-3); }
+
+    /* Shell */
+    .app-shell { display: flex; height: 100vh; width: 100%; overflow: hidden; }
+
+    /* Sidebar (Exact Pilot / Frappe UI Espresso style) */
+    .sidebar {
+      width: var(--sidebar-w);
+      flex: 0 0 var(--sidebar-w);
+      display: flex;
+      flex-direction: column;
+      background: var(--surface-gray-1);
+      border-right: 1px solid var(--outline-gray-1-5);
+      transition: width 0.2s var(--ease-out), flex-basis 0.2s var(--ease-out);
+      overflow: hidden;
+      z-index: 30;
+    }
+    .sidebar.collapsed { width: var(--sidebar-w-collapsed); flex-basis: var(--sidebar-w-collapsed); }
+
+    .sidebar-header-wrap { padding: 6px 8px 2px; flex-shrink: 0; }
+    .sidebar-header-btn {
+      width: 100%;
+      padding: 6px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      text-align: left;
+      transition: background 0.12s ease;
+    }
+    .sidebar-header-btn:hover { background: var(--surface-gray-2); }
+
+    .brand-mark {
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
+      background: var(--brand);
+      color: var(--brand-ink);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      font-weight: 700;
+      font-size: 12px;
+      letter-spacing: -0.02em;
+      overflow: hidden;
+    }
+    .brand-mark:has(img) { background: transparent; }
+    .brand-mark img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+    .brand-meta { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; }
+    .brand-title { font-size: 14px; font-weight: 600; color: var(--ink-gray-9); white-space: nowrap; }
+    .brand-sub { font-size: 11.5px; color: var(--ink-gray-5); white-space: nowrap; }
+    .header-chevron { width: 14px; height: 14px; color: var(--ink-gray-5); margin-left: auto; flex-shrink: 0; }
+
+    .sidebar.collapsed .brand-meta,
+    .sidebar.collapsed .nav-label,
+    .sidebar.collapsed .nav-kbd,
+    .sidebar.collapsed .section-title-text,
+    .sidebar.collapsed .section-chevron,
+    .sidebar.collapsed .collapse-text,
+    .sidebar.collapsed .header-chevron { display: none; }
+    .sidebar.collapsed .sidebar-header-btn,
+    .sidebar.collapsed .nav-item,
+    .sidebar.collapsed .collapse-btn { justify-content: center; padding-left: 0; padding-right: 0; }
+
+    .sidebar-nav {
+      flex: 1;
+      overflow-y: auto;
+      padding: 6px 8px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .nav-item {
+      width: 100%;
+      min-height: 30px;
+      padding: 5px 8px;
+      border-radius: 7px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13.5px;
+      font-weight: 450;
+      color: var(--ink-gray-7);
+      transition: background 0.12s ease, color 0.12s ease;
+      text-align: left;
+      white-space: nowrap;
+    }
+    .nav-item:hover { background: var(--surface-gray-2); color: var(--ink-gray-9); }
+    .nav-item.active {
+      background: var(--accent-soft);
+      color: var(--accent-ink);
+      font-weight: 550;
+      box-shadow: inset 0 0 0 1px var(--accent-border);
+    }
+    .nav-icon { width: 15px; height: 15px; flex-shrink: 0; color: var(--ink-gray-5); }
+    .nav-item.active .nav-icon { color: var(--brand); }
+    .nav-item:hover .nav-icon { color: var(--ink-gray-9); }
+    .nav-label { flex: 1; overflow: hidden; text-overflow: ellipsis; }
+    .nav-kbd {
+      font-size: 10px;
+      font-weight: 500;
+      color: var(--ink-gray-5);
+      background: var(--surface-base);
+      border: 1px solid var(--outline-gray-2);
+      border-radius: 4px;
+      padding: 1px 5px;
+      line-height: 1.3;
+    }
+
+    .nav-section { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--outline-gray-1); }
+    .section-toggle {
+      width: 100%;
+      height: 24px;
+      padding: 0 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11.5px;
+      font-weight: 550;
+      color: var(--ink-gray-5);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+    .section-toggle:hover { color: var(--ink-gray-7); }
+    .section-chevron { width: 13px; height: 13px; transition: transform 0.15s ease; }
+    .nav-section.closed .section-chevron { transform: rotate(-90deg); }
+    .nav-section.closed .section-items { display: none; }
+    .section-items { display: flex; flex-direction: column; gap: 1px; margin-top: 3px; }
+
+    .sidebar-footer { padding: 8px; border-top: 1px solid var(--outline-gray-1); flex-shrink: 0; display: flex; align-items: center; gap: 6px; }
+    .collapse-btn {
+      flex: 1;
+      min-width: 0;
+      height: 30px;
+      padding: 0 8px;
+      border-radius: 7px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--ink-gray-6);
+    }
+    .collapse-btn:hover { background: var(--surface-gray-2); color: var(--ink-gray-9); }
+    .sidebar.collapsed .sidebar-footer { flex-direction: column; }
+
+    /* Brand dropdown menu */
+    .sidebar-menu {
+      position: fixed;
+      top: 52px;
+      left: 8px;
+      width: 215px;
+      background: var(--surface-base);
+      border: 1px solid var(--outline-gray-2);
+      border-radius: 9px;
+      padding: 5px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.14);
+      display: none;
+      flex-direction: column;
+      gap: 1px;
+      z-index: 51;
+    }
+    .sidebar-menu.open { display: flex; }
+    .menu-sep { height: 1px; background: var(--outline-gray-1); margin: 4px 2px; }
+    .menu-item {
+      width: 100%;
+      padding: 6px 8px;
+      border-radius: 6px;
+      font-size: 12.5px;
+      color: var(--ink-gray-7);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      text-align: left;
+    }
+    .menu-item:hover { background: var(--surface-gray-1); color: var(--ink-gray-9); }
+
+    /* Main Area & Sticky 48px Header */
+    .main-area { flex: 1; min-width: 0; display: flex; flex-direction: column; background: var(--surface-base); }
+    .top-header {
+      height: var(--header-h);
+      min-height: var(--header-h);
+      padding: 0 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      border-bottom: 1px solid var(--outline-gray-1-5);
+      background: var(--surface-base);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .mobile-menu-btn { display: none; width: 30px; height: 30px; border-radius: 6px; align-items: center; justify-content: center; color: var(--ink-gray-6); }
+    .mobile-menu-btn:hover { background: var(--surface-gray-2); }
+
+    .breadcrumbs { display: flex; align-items: center; gap: 6px; font-size: 13px; min-width: 0; }
+    .crumb-root { color: var(--ink-gray-5); font-weight: 450; }
+    .crumb-sep { color: var(--ink-gray-4); }
+    .crumb-current { color: var(--ink-gray-9); font-weight: 550; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .header-spacer { flex: 1; }
+    .header-actions { display: flex; align-items: center; gap: 6px; }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      height: 24px;
+      padding: 0 8px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 550;
+      background: var(--surface-gray-1);
+      color: var(--ink-gray-6);
+      border: 1px solid var(--outline-gray-1);
+      white-space: nowrap;
+    }
+    .badge.good { background: var(--good-soft); color: var(--good); border-color: transparent; }
+    .badge.warn { background: var(--warn-soft); color: var(--warn); border-color: transparent; }
+
+    .btn {
+      height: 28px;
+      padding: 0 10px;
+      border-radius: 7px;
+      border: 1px solid var(--outline-gray-2);
+      background: var(--surface-base);
+      color: var(--ink-gray-7);
+      font-size: 12px;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      transition: background 0.12s ease, border-color 0.12s ease;
+    }
+    .btn:hover { background: var(--surface-gray-1); color: var(--ink-gray-9); border-color: var(--outline-gray-3); }
+    .btn-primary { background: var(--brand); border-color: var(--brand); color: var(--brand-ink); }
+    .btn-primary:hover { background: var(--brand-hover); border-color: var(--brand-hover); color: var(--brand-ink); }
+    .btn-icon { width: 28px; height: 28px; padding: 0; justify-content: center; }
+
+    .user-chip {
+      height: 28px;
+      padding: 0 8px 0 4px;
+      border-radius: 999px;
+      border: 1px solid var(--outline-gray-1);
+      background: var(--surface-gray-1);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ink-gray-7);
+    }
+    .avatar {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--accent-soft);
+      color: var(--accent-ink);
+      display: grid;
+      place-items: center;
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+
+    /* Subtle fluid gradient + floating stars background (overview only) */
+    .content { flex: 1; overflow-y: auto; padding: 18px 22px 32px; position: relative; }
+    .page-inner { max-width: 1440px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; position: relative; z-index: 1; }
+
+    .fluid-bg {
+      position: fixed;
+      inset: 0 0 0 var(--sidebar-w);
+      transition: left 0.2s var(--ease-out);
+      overflow: hidden;
+      pointer-events: none;
+      contain: layout style paint;
+      z-index: 0;
+      background: linear-gradient(125deg,
+        rgba(71, 131, 132, 0.20) 0%,
+        rgba(127, 197, 198, 0.14) 28%,
+        rgba(47, 95, 96, 0.18) 55%,
+        rgba(90, 161, 162, 0.22) 82%,
+        rgba(71, 131, 132, 0.16) 100%);
+      background-size: 260% 260%;
+      animation: fluidGradientShift 16s ease-in-out infinite alternate;
+    }
+    .fluid-bg::before,
+    .fluid-bg::after {
+      content: "";
+      position: absolute;
+      width: 64vw;
+      height: 64vw;
+      max-width: 860px;
+      max-height: 860px;
+      border-radius: 42% 58% 63% 37% / 41% 44% 56% 59%;
+      filter: blur(72px);
+      opacity: 0.50;
+      will-change: transform, border-radius, filter;
+      pointer-events: none;
+    }
+    .fluid-bg::before {
+      top: -22%;
+      left: -14%;
+      background: radial-gradient(circle at 38% 38%, #478384 0%, #68b4b5 42%, rgba(98, 179, 180, 0.15) 68%, transparent 78%);
+      animation: fluidDriftA 14s ease-in-out infinite alternate;
+    }
+    .fluid-bg::after {
+      bottom: -24%;
+      right: -14%;
+      background: radial-gradient(circle at 58% 58%, #2b5c5e 0%, #478384 44%, rgba(71, 131, 132, 0.18) 70%, transparent 80%);
+      animation: fluidDriftB 17s ease-in-out infinite alternate;
+    }
+    [data-theme="dark"] .fluid-bg {
+      background: linear-gradient(125deg,
+        rgba(47, 95, 96, 0.34) 0%,
+        rgba(71, 131, 132, 0.24) 35%,
+        rgba(24, 58, 60, 0.38) 68%,
+        rgba(90, 161, 162, 0.26) 100%);
+      background-size: 260% 260%;
+    }
+    [data-theme="dark"] .fluid-bg::before,
+    [data-theme="dark"] .fluid-bg::after { opacity: 0.40; }
+    .sidebar.collapsed ~ .main-area .fluid-bg { left: var(--sidebar-w-collapsed); }
+    @media (max-width: 768px) { .fluid-bg { left: 0; } }
+    @keyframes fluidGradientShift {
+      0% { background-position: 0% 25%; }
+      50% { background-position: 100% 75%; }
+      100% { background-position: 35% 100%; }
+    }
+    @keyframes fluidDriftA {
+      0% { transform: translate(0, 0) scale(1) rotate(0deg); border-radius: 42% 58% 63% 37% / 41% 44% 56% 59%; }
+      50% { transform: translate(18vw, 12vh) scale(1.16) rotate(24deg); border-radius: 58% 42% 38% 62% / 53% 39% 61% 47%; }
+      100% { transform: translate(32vw, 24vh) scale(0.95) rotate(48deg); border-radius: 46% 54% 52% 48% / 60% 45% 55% 40%; }
+    }
+    @keyframes fluidDriftB {
+      0% { transform: translate(0, 0) scale(1.06) rotate(0deg); border-radius: 54% 46% 42% 58% / 49% 61% 39% 51%; }
+      50% { transform: translate(-20vw, -14vh) scale(0.92) rotate(-26deg); border-radius: 39% 61% 57% 43% / 62% 38% 62% 38%; }
+      100% { transform: translate(-34vw, -24vh) scale(1.14) rotate(-46deg); border-radius: 61% 39% 46% 54% / 44% 56% 44% 56%; }
+    }
+    .fluid-cursor {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 520px;
+      height: 520px;
+      margin: -260px 0 0 -260px;
+      border-radius: 50%;
+      background: radial-gradient(circle,
+        rgba(71, 131, 132, 0.42) 0%,
+        rgba(98, 179, 180, 0.22) 38%,
+        transparent 70%);
+      filter: blur(56px);
+      opacity: 0;
+      pointer-events: none;
+      will-change: transform, opacity;
+      transition: opacity 0.45s var(--ease-out);
+    }
+    [data-theme="dark"] .fluid-cursor {
+      background: radial-gradient(circle,
+        rgba(90, 161, 162, 0.46) 0%,
+        rgba(71, 131, 132, 0.22) 42%,
+        transparent 72%);
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .fluid-bg, .fluid-bg::before, .fluid-bg::after, .fluid-cursor { animation: none; display: none; }
+    }
+
+    /* Subtle floating stars background (overview only) */
+    .floating-stars {
+      position: fixed;
+      inset: 0 0 0 var(--sidebar-w);
+      transition: left 0.2s var(--ease-out);
+      overflow: hidden;
+      pointer-events: none;
+      contain: layout style paint;
+      z-index: 0;
+    }
+    .sidebar.collapsed ~ .main-area .floating-stars { left: var(--sidebar-w-collapsed); }
+    @media (max-width: 768px) { .floating-stars { left: 0; } }
+    .floating-star {
+      position: absolute;
+      bottom: -24px;
+      color: var(--star-color, var(--ink-gray-4));
+      opacity: 0;
+      will-change: transform, opacity;
+      animation: starFloat var(--dur, 16s) linear var(--delay, 0s) infinite;
+    }
+    @keyframes starFloat {
+      0% { transform: translateY(0) rotate(0deg) scale(0.75); opacity: 0; }
+      12% { opacity: var(--peak, 0.38); }
+      50% { transform: translateY(-48vh) rotate(120deg) scale(1); opacity: var(--peak, 0.38); }
+      88% { opacity: calc(var(--peak, 0.38) * 0.65); }
+      100% { transform: translateY(-102vh) rotate(240deg) scale(0.7); opacity: 0; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .floating-stars { display: none; }
+    }
+
+    .page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .page-title {
+      margin: 0;
+      font-family: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      line-height: 1.15;
+      color: var(--ink-gray-9);
+    }
+    .page-subtitle { margin: 4px 0 0; font-size: 14px; color: var(--ink-gray-5); }
+
+    /* Cards (Apple frosted / liquid glass) */
+    .card {
+      background: color-mix(in oklab, var(--surface-base) 58%, transparent);
+      backdrop-filter: blur(22px) saturate(180%);
+      -webkit-backdrop-filter: blur(22px) saturate(180%);
+      border: 1px solid color-mix(in oklab, var(--surface-base) 55%, var(--outline-gray-2));
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.52), 0 6px 24px rgba(15, 23, 42, 0.05);
+      border-radius: 14px;
+      padding: 14px 16px;
+    }
+    [data-theme="dark"] .card {
+      background: color-mix(in oklab, var(--surface-base) 56%, transparent);
+      border-color: rgba(255, 255, 255, 0.09);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 8px 28px rgba(0, 0, 0, 0.28);
+    }
+
+    /* Filters bar */
+    .filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; padding: 12px 14px; }
+    .field { display: flex; flex-direction: column; gap: 4px; min-width: 140px; flex: 1 1 140px; max-width: 210px; }
+    .field label { font-size: 12px; font-weight: 550; color: var(--ink-gray-5); }
+    .control {
+      height: 30px;
+      padding: 0 9px;
+      border-radius: 7px;
+      border: 1px solid var(--outline-gray-2);
+      background: var(--surface-gray-1);
+      color: var(--ink-gray-9);
+      font-size: 13.5px;
+      outline: 0;
+      transition: border-color 0.12s ease, background 0.12s ease;
+    }
+    .control:focus { border-color: var(--brand); background: var(--surface-base); box-shadow: 0 0 0 2px var(--accent-soft); }
+
+    /* KPI Grid */
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+    .kpi-card {
+      background: color-mix(in oklab, var(--surface-base) 56%, transparent);
+      backdrop-filter: blur(22px) saturate(180%);
+      -webkit-backdrop-filter: blur(22px) saturate(180%);
+      border: 1px solid color-mix(in oklab, var(--surface-base) 58%, var(--outline-gray-2));
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 4px 18px rgba(15, 23, 42, 0.045);
+      border-radius: 14px;
+      padding: 13px 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      transition: background 0.16s var(--ease-out), border-color 0.16s var(--ease-out), box-shadow 0.16s var(--ease-out);
+    }
+    .kpi-card:hover {
+      background: color-mix(in oklab, var(--surface-base) 68%, transparent);
+      border-color: color-mix(in oklab, var(--surface-base) 72%, var(--outline-gray-3));
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.72), 0 8px 24px rgba(15, 23, 42, 0.07);
+    }
+    [data-theme="dark"] .kpi-card {
+      background: color-mix(in oklab, var(--surface-base) 54%, transparent);
+      border-color: rgba(255, 255, 255, 0.09);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 6px 22px rgba(0, 0, 0, 0.25);
+    }
+    [data-theme="dark"] .kpi-card:hover {
+      background: color-mix(in oklab, var(--surface-base) 66%, transparent);
+      border-color: rgba(255, 255, 255, 0.16);
+    }
+    .kpi-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .kpi-label { font-size: 13px; color: var(--ink-gray-5); font-weight: 500; }
+    .kpi-icon {
+      width: 26px;
+      height: 26px;
+      border-radius: 7px;
+      display: grid;
+      place-items: center;
+      background: var(--surface-gray-2);
+      color: var(--ink-gray-6);
+      flex-shrink: 0;
+    }
+    .kpi-value {
+      font-family: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
+      font-size: 32px;
+      font-weight: 700;
+      line-height: 1.08;
+      letter-spacing: -0.035em;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink-gray-9);
+    }
+    .kpi-sub { font-size: 12px; color: var(--ink-gray-4); }
+
+    /* Table */
+    .table-card { padding: 0; overflow: hidden; }
+    .table-card.frameless {
+      background: transparent;
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+      border: 0;
+      box-shadow: none;
+      overflow: visible;
+    }
+    .table-card.frameless .table-head {
+      padding: 4px 2px 10px;
+      border-bottom: 0;
+    }
+    .table-card.frameless .module-grid { padding: 0; }
+    .table-head { padding: 12px 14px; border-bottom: 1px solid var(--outline-gray-1); display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .table-head h2 {
+      margin: 0;
+      font-family: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--ink-gray-9);
+    }
+    .table-meta {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ink-gray-6);
+      background: color-mix(in oklab, var(--surface-base) 60%, transparent);
+      border: 1px solid var(--outline-gray-2);
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+    .table-wrap { overflow: auto; max-height: none; }
+
+    /* Pilot Admin Sites-style Module Card Grid */
+    .module-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 10px;
+      padding: 14px;
+    }
+    .module-section-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding: 22px 2px 10px;
+    }
+    .module-section-head h2 {
+      margin: 0;
+      font-family: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--ink-gray-9);
+    }
+    .overview-tools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .view-toggle {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px;
+      gap: 2px;
+      height: 28px;
+      border-radius: 8px;
+      border: 1px solid var(--outline-gray-2);
+      background: color-mix(in oklab, var(--surface-base) 65%, transparent);
+    }
+    .view-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 22px;
+      border: 0;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--ink-gray-5);
+      cursor: pointer;
+      transition: background 0.14s var(--ease-out), color 0.14s var(--ease-out);
+    }
+    .view-btn:hover { color: var(--ink-gray-9); }
+    .view-btn.active {
+      background: var(--surface-base);
+      color: var(--ink-gray-9);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+    }
+    .module-grid.list-view {
+      grid-template-columns: 1fr;
+      gap: 6px;
+    }
+    .module-grid.list-view .module-card {
+      flex-direction: row;
+      align-items: center;
+      gap: 12px;
+      padding: 9px 14px;
+    }
+    .module-grid.list-view .module-card-top {
+      justify-content: flex-start;
+      flex-shrink: 0;
+    }
+    .module-grid.list-view .module-name {
+      flex: 1;
+      min-width: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .module-grid.list-view .module-card-foot {
+      margin-top: 0;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+    @media (max-width: 640px) {
+      .module-grid.list-view .module-group { display: none; }
+      .module-grid.list-view .module-card-foot span { display: none; }
+    }
+    .module-card {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid color-mix(in oklab, var(--surface-base) 52%, var(--outline-gray-2));
+      background: color-mix(in oklab, var(--surface-base) 52%, transparent);
+      backdrop-filter: blur(18px) saturate(175%);
+      -webkit-backdrop-filter: blur(18px) saturate(175%);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), 0 3px 14px rgba(15, 23, 42, 0.04);
+      contain: layout style paint;
+      text-align: left;
+      width: 100%;
+      transition: background 0.16s var(--ease-out), border-color 0.16s var(--ease-out), transform 0.16s var(--ease-out), box-shadow 0.16s var(--ease-out);
+    }
+    [data-theme="dark"] .module-card {
+      background: color-mix(in oklab, var(--surface-base) 48%, transparent);
+      border-color: rgba(255, 255, 255, 0.08);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 4px 16px rgba(0, 0, 0, 0.22);
+    }
+    #roleMisGrid:not(.list-view) {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    @media (max-width: 900px) {
+      #roleMisGrid:not(.list-view) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 600px) {
+      #roleMisGrid:not(.list-view) { grid-template-columns: 1fr; }
+    }
+    .module-card:hover {
+      background: color-mix(in oklab, var(--sr-fg, var(--surface-gray-1)) 8%, var(--surface-base));
+      border-color: color-mix(in oklab, var(--sr-fg, var(--outline-gray-3)) 38%, var(--outline-gray-1));
+      transform: translateY(-2px);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 8px 22px rgba(15, 23, 42, 0.10);
+    }
+    [data-theme="dark"] .module-card:hover {
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10), 0 10px 24px rgba(0, 0, 0, 0.34);
+    }
+    .module-card:active { transform: translateY(0) scale(0.985); }
+    .module-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .module-sr {
+      font-size: 12px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--sr-fg, var(--ink-gray-6));
+      background: color-mix(in oklab, var(--sr-fg, var(--surface-gray-2)) 14%, transparent);
+      border: 1px solid color-mix(in oklab, var(--sr-fg, var(--outline-gray-2)) 28%, transparent);
+      padding: 2px 8px;
+      border-radius: 6px;
+    }
+    [data-theme="dark"] .module-sr {
+      color: color-mix(in oklab, var(--sr-fg, #cbd5e1) 62%, white);
+      background: color-mix(in oklab, var(--sr-fg, #94a3b8) 24%, transparent);
+      border-color: color-mix(in oklab, var(--sr-fg, #cbd5e1) 42%, transparent);
+    }
+    .module-group {
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--ink-gray-6);
+      background: var(--surface-gray-1);
+      border: 1px solid var(--outline-gray-1);
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+    .module-name {
+      font-size: 14.5px;
+      font-weight: 600;
+      color: var(--ink-gray-9);
+      line-height: 1.38;
+    }
+    .module-card-foot {
+      margin-top: auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12.5px;
+      color: var(--ink-gray-5);
+    }
+    .module-card-foot svg {
+      color: var(--ink-gray-4);
+      transition: transform 0.14s var(--ease-out), color 0.14s var(--ease-out);
+    }
+    .module-card:hover .module-card-foot svg {
+      color: var(--sr-fg, var(--ink-gray-9));
+      transform: translateX(2px);
+    }
+    table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13px; }
+    th, td {
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--outline-gray-1);
+      text-align: left;
+      white-space: nowrap;
+    }
+    th {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      background: var(--surface-gray-2);
+      color: var(--accent-ink);
+      font-weight: 600;
+      font-size: 12px;
+      border-bottom: 1px solid var(--accent-border);
+    }
+    tbody tr:hover td { background: var(--surface-gray-0); }
+    tbody tr:last-child td { border-bottom: 0; }
+    td.num { font-variant-numeric: tabular-nums; }
+
+    /* Search Dialog */
+    .search-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.35);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: flex-start;
+      justify-content: center;
+      padding-top: 12vh;
+      z-index: 60;
+    }
+    .search-backdrop.open { display: flex; }
+    .search-dialog {
+      width: min(520px, calc(100vw - 24px));
+      background: var(--surface-base);
+      border: 1px solid var(--outline-gray-2);
+      border-radius: 12px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.18);
+      overflow: hidden;
+    }
+    .search-input-row { display: flex; align-items: center; gap: 10px; padding: 11px 14px; border-bottom: 1px solid var(--outline-gray-1); }
+    .search-input { flex: 1; border: 0; outline: 0; background: transparent; font-size: 14.5px; color: var(--ink-gray-9); }
+    .search-results { max-height: 300px; overflow-y: auto; padding: 6px; }
+    .search-item { width: 100%; padding: 8px 10px; border-radius: 7px; font-size: 13.5px; color: var(--ink-gray-7); text-align: left; }
+    .search-item:hover { background: var(--surface-gray-1); color: var(--ink-gray-9); }
+
+    .drawer-backdrop { display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.35); z-index: 25; }
+
+    @media (max-width: 900px) { .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 768px) {
+      .mobile-menu-btn { display: inline-flex; }
+      .sidebar { position: fixed; top: 0; bottom: 0; left: 0; transform: translateX(-100%); transition: transform 0.2s var(--ease-out); }
+      .sidebar.mobile-open { transform: translateX(0); }
+      .drawer-backdrop.open { display: block; }
+      .sidebar.collapsed { width: var(--sidebar-w); flex-basis: var(--sidebar-w); }
+      .collapse-btn { display: none; }
+      .content { padding: 14px; }
+      .user-chip .user-name { display: none; }
+    }
+
+    /* Splash Screen */
+    .splash-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      perspective: 1100px;
+      background:
+        radial-gradient(circle at 25% 20%, rgba(71, 131, 132, 0.28), transparent 55%),
+        radial-gradient(circle at 80% 80%, rgba(47, 95, 96, 0.30), transparent 55%),
+        var(--surface-base);
+      transition: opacity 0.45s var(--ease-out), visibility 0.45s var(--ease-out);
+      cursor: pointer;
+    }
+    .splash-screen.hide {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    .splash-stage {
+      position: relative;
+      transform-style: preserve-3d;
+      backface-visibility: hidden;
+      will-change: transform, opacity;
+      overflow: visible;
+      animation: splash3DEntry 1.05s cubic-bezier(0.22, 1, 0.36, 1) both, splash3DFloat 4.4s cubic-bezier(0.45, 0.05, 0.55, 0.95) 1.05s infinite;
+    }
+    .splash-sheen {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      -webkit-mask-image: var(--logo-mask);
+      mask-image: var(--logo-mask);
+      -webkit-mask-size: contain;
+      mask-size: contain;
+      -webkit-mask-repeat: no-repeat;
+      mask-repeat: no-repeat;
+      -webkit-mask-position: center;
+      mask-position: center;
+      overflow: hidden;
+      transform: translate3d(0, 0, 2px);
+      mix-blend-mode: screen;
+    }
+    .splash-sheen::before {
+      content: "";
+      position: absolute;
+      inset: -10% -40%;
+      background: linear-gradient(115deg, transparent 34%, rgba(255, 255, 255, 0.72) 48%, rgba(190, 240, 240, 0.45) 53%, transparent 66%);
+      transform: translate3d(-110%, 0, 0);
+      animation: splashSheen 2.4s cubic-bezier(0.22, 1, 0.36, 1) 0.35s infinite;
+    }
+    .splash-stage::after {
+      content: "";
+      position: absolute;
+      left: 12%;
+      right: 12%;
+      bottom: -20px;
+      height: 18px;
+      border-radius: 50%;
+      background: radial-gradient(ellipse, rgba(15, 23, 42, 0.30), transparent 72%);
+      filter: blur(8px);
+      transform: translate3d(0, 0, -32px);
+      animation: splashShadow 4.4s cubic-bezier(0.45, 0.05, 0.55, 0.95) 1.05s infinite;
+      pointer-events: none;
+    }
+    [data-theme="dark"] .splash-stage::after {
+      background: radial-gradient(ellipse, rgba(0, 0, 0, 0.58), transparent 72%);
+    }
+    .splash-media {
+      display: block;
+      max-width: min(360px, 78vw);
+      max-height: 180px;
+      object-fit: contain;
+      border-radius: 14px;
+      backface-visibility: hidden;
+      transform: translate3d(0, 0, 1px);
+      filter: brightness(1.04) saturate(1.12) drop-shadow(0 0 18px rgba(127, 197, 198, 0.32)) drop-shadow(0 20px 36px rgba(15, 23, 42, 0.24));
+    }
+    .splash-title {
+      margin-top: 8px;
+      font-family: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      color: var(--ink-gray-9);
+      text-align: center;
+    }
+    .splash-sub {
+      margin-top: -10px;
+      font-size: 13px;
+      font-style: italic;
+      color: var(--ink-gray-6);
+      text-align: center;
+      letter-spacing: 0.01em;
+    }
+    .splash-bar {
+      width: 170px;
+      height: 3px;
+      margin-top: 4px;
+      border-radius: 999px;
+      background: var(--outline-gray-1);
+      overflow: hidden;
+    }
+    .splash-bar::after {
+      content: "";
+      display: block;
+      width: 45%;
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #478384, #7fc5c6);
+      animation: splashLoad 1s ease-in-out infinite;
+    }
+    .splash-status {
+      margin-top: -8px;
+      font-size: 12px;
+      color: var(--ink-gray-5);
+      text-align: center;
+    }
+    @keyframes splash3DEntry {
+      0% { opacity: 0; transform: translate3d(0, 26px, -40px) rotateX(22deg) rotateY(-20deg) scale(0.86); }
+      70% { opacity: 1; transform: translate3d(0, -3px, 12px) rotateX(-2deg) rotateY(4deg) scale(1.02); }
+      100% { opacity: 1; transform: translate3d(0, 0, 0) rotateX(2deg) rotateY(-5deg) scale(1); }
+    }
+    @keyframes splash3DFloat {
+      0%, 100% { transform: translate3d(0, 0, 0) rotateX(2deg) rotateY(-5deg); }
+      50% { transform: translate3d(0, -10px, 16px) rotateX(-3.5deg) rotateY(5deg); }
+    }
+    @keyframes splashShadow {
+      0%, 100% { transform: translate3d(0, 0, -32px) scaleX(1); opacity: 0.9; }
+      50% { transform: translate3d(0, 4px, -32px) scaleX(0.82); opacity: 0.55; }
+    }
+    @keyframes splashSheen {
+      0% { transform: translate3d(-130%, 0, 12px); opacity: 0; }
+      25% { opacity: 0.9; }
+      75% { opacity: 0.9; }
+      100% { transform: translate3d(130%, 0, 12px); opacity: 0; }
+    }
+    @keyframes splashLoad {
+      0% { transform: translateX(-110%); }
+      100% { transform: translateX(250%); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .splash-stage, .splash-sheen::before, .splash-stage::after, .splash-bar::after { animation: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="splash-screen" id="splashScreen" role="status" aria-label="Loading DJFM CONTEST 2026-2027">
+    <div class="splash-stage">
+      {% if banner_image %}
+        <img class="splash-media" src="{{ banner_image }}" alt="DJFM Contest" />
+        <span class="splash-sheen" aria-hidden="true" style="--logo-mask: url('{{ banner_image }}');"></span>
+      {% elif favicon %}
+        <img class="splash-media" src="{{ favicon }}" alt="DJFM Contest" style="width:84px;height:84px;" />
+        <span class="splash-sheen" aria-hidden="true" style="--logo-mask: url('{{ favicon }}');"></span>
+      {% endif %}
+    </div>
+    <div class="splash-title">DJFM CONTEST 2026-2027</div>
+    <div class="splash-sub">"Where Man is Worthy Than Money"</div>
+    <div class="splash-bar" aria-hidden="true"></div>
+    <div class="splash-status">Setting up your DJFM CONTEST 2026-2027 dashboard...</div>
+  </div>
+  <div class="app-shell">
+    <div class="drawer-backdrop" id="drawerBackdrop"></div>
+
+    <!-- Pilot-style Sidebar -->
+    <aside class="sidebar" id="sidebar" aria-label="Contest modules">
+      <div class="sidebar-header-wrap">
+        <button class="sidebar-header-btn" id="brandMenuBtn" type="button" aria-haspopup="menu" aria-expanded="false">
+          <div class="brand-mark">{% if favicon %}<img src="{{ favicon }}" alt="DJFM Contest" />{% else %}DJ{% endif %}</div>
+          <div class="brand-meta">
+            <span class="brand-title">DJFM Contest</span>
+            <span class="brand-sub">Sahayog 2026–27</span>
+          </div>
+          <svg class="header-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg>
+        </button>
+      </div>
+
+      <nav class="sidebar-nav" id="sidebarNav">
+        <button class="nav-item" id="searchTrigger" type="button">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <span class="nav-label">Search</span>
+          <span class="nav-kbd">⌘K</span>
+        </button>
+
+        <button class="nav-item active" data-index="-1" type="button">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+          <span class="nav-label">Dashboard</span>
+        </button>
+
+        <div class="nav-section" data-section="contests">
+          <button class="section-toggle" type="button">
+            <span class="section-title-text">Contest Modules</span>
+            <svg class="section-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <div class="section-items" id="contestNavList"></div>
+        </div>
+
+        <div class="nav-section" data-section="mis">
+          <button class="section-toggle" type="button">
+            <span class="section-title-text">Role-wise MIS</span>
+            <svg class="section-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <div class="section-items" id="misNavList"></div>
+        </div>
+      </nav>
+
+      <div class="sidebar-footer">
+        <button class="collapse-btn" id="collapseBtn" type="button" title="Toggle sidebar">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/></svg>
+          <span class="collapse-text">Collapse</span>
+        </button>
+        <button class="btn btn-icon" id="themeToggle" type="button" title="Toggle light/dark theme" aria-label="Toggle theme" style="width:30px;height:30px;flex-shrink:0;">
+          <svg id="themeIcon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Area -->
+    <div class="main-area">
+      <main class="content">
+        <div class="fluid-bg" id="fluidBg" aria-hidden="true"><div class="fluid-cursor" id="fluidCursor"></div></div>
+        <div class="floating-stars" id="floatingStars" aria-hidden="true"></div>
+        <div class="page-inner">
+          <div class="page-head" id="pageHead">
+            <div style="display:flex;align-items:center;gap:10px;min-width:0;">
+              <button class="mobile-menu-btn" id="mobileMenuBtn" type="button" aria-label="Open menu">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+              </button>
+              <div>
+                <h1 class="page-title" id="pageTitle">Dashboard</h1>
+                <p class="page-subtitle" id="pageSubtitle">Business performance monitoring portal across all DJFM contest categories.</p>
+              </div>
+            </div>
+            <button class="btn btn-primary" type="button" id="exportBtn">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+              Export CSV
+            </button>
+          </div>
+
+          <!-- Filter Bar (No Zone / Region as requested) -->
+          <section class="card filters" id="filtersBar" aria-label="Filters">
+            <div class="field">
+              <label for="fDistrict">District</label>
+              <select class="control" id="fDistrict"><option value="">All Districts</option></select>
+            </div>
+            <div class="field">
+              <label for="fBranch">Branch</label>
+              <select class="control" id="fBranch"><option value="">All Branches</option></select>
+            </div>
+            <div class="field">
+              <label for="fClub">Club</label>
+              <select class="control" id="fClub"><option value="">All Clubs</option></select>
+            </div>
+            <div class="field">
+              <label for="fStatus">Status</label>
+              <select class="control" id="fStatus"><option value="">All Status</option></select>
+            </div>
+            <div class="field">
+              <label for="fSearch">Staff search</label>
+              <input class="control" id="fSearch" type="text" placeholder="Name or Staff ID..." />
+            </div>
+            <button class="btn" type="button" id="resetBtn" style="height: 30px;">Reset</button>
+          </section>
+
+          <!-- KPI Cards -->
+          <section class="kpi-grid" id="kpiGrid" aria-label="KPI summary"></section>
+
+          <!-- Role-wise MIS Table -->
+          <section class="card table-card" id="tableCard">
+            <div class="table-head">
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <h2 id="tableTitle">Contest modules summary</h2>
+                <span class="table-meta" id="rowCount"></span>
+              </div>
+              <div class="overview-tools" id="overviewTools" hidden>
+                <input class="control" id="moduleSearch" type="search" placeholder="Search modules..." style="width:220px;height:28px;" />
+                <div class="view-toggle" role="group" aria-label="View mode">
+                  <button class="view-btn active" type="button" id="viewCardsBtn" data-view="cards" title="Cards view" aria-pressed="true">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>
+                  </button>
+                  <button class="view-btn" type="button" id="viewListBtn" data-view="list" title="List view" aria-pressed="false">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" x2="21" y1="6" y2="6"/><line x1="8" x2="21" y1="12" y2="12"/><line x1="8" x2="21" y1="18" y2="18"/><line x1="3" x2="3.01" y1="6" y2="6"/><line x1="3" x2="3.01" y1="12" y2="12"/><line x1="3" x2="3.01" y1="18" y2="18"/></svg>
+                  </button>
+                </div>
+              </div>
+            </div>
+            <div class="module-grid" id="moduleGrid" hidden></div>
+            <div id="roleMisSection" hidden>
+              <div class="module-section-head">
+                <h2>Role-wise MIS</h2>
+                <span class="table-meta" id="roleMisCount"></span>
+              </div>
+              <div class="module-grid" id="roleMisGrid"></div>
+            </div>
+            <div class="table-wrap" id="tableWrap">
+              <table id="reportTable"></table>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- SidebarHeader Dropdown Menu -->
+  <div class="sidebar-menu" id="brandMenu" role="menu">
+    <div style="padding: 6px 8px; font-size: 12px; color: var(--ink-gray-5); border-bottom: 1px solid var(--outline-gray-1); margin-bottom: 3px;">
+      <div style="font-weight: 600; color: var(--ink-gray-9);">{{ user_name or 'Guest' }}</div>
+      <div style="font-size: 11px; overflow: hidden; text-overflow: ellipsis;">{{ user_email or '' }}</div>
+    </div>
+    <button class="menu-item" type="button" id="menuThemeToggle">Toggle Light / Dark</button>
+    <a class="menu-item" href="/app">Back to Desk</a>
+    <div class="menu-sep"></div>
+    <a class="menu-item" href="/api/method/logout" style="color: #dc2626;">Sign out</a>
+  </div>
+
+  <!-- Cmd+K Search Dialog -->
+  <div class="search-backdrop" id="searchBackdrop" role="dialog" aria-modal="true" aria-label="Quick search">
+    <div class="search-dialog">
+      <div class="search-input-row">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" style="color: var(--ink-gray-5)"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <input class="search-input" id="searchInput" type="text" placeholder="Jump to contest module..." autocomplete="off" />
+        <span class="nav-kbd">Esc</span>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const SCHEMAS = [
+        { name: "NEW STAFFS IN EXISTING BRANCH", group: "contests", headers: ["District","Branch Code","Branch Name","Staff ID","BM Name","Club","Original DJFM Target ₹(Fin target)","Approved DJFM Target ₹(Contest target)","DJFM Business Actual ₹","Old collection","Total fd collection","Qualification Status","Remarks"], note: "BM club factors: Chairman 125%, Diamond 110%, Gold 100%, Silver 75%. Approved branch target overrides should be entered where higher target applies." },
+        { name: "NEW BRANCH TARGET", group: "contests", headers: ["District","Branch Code","Branch Name","Staff ID","BM Name","Club","Original DJFM Target ₹(Fin target)","Approved DJFM Target ₹(Contest target)","DJFM Business Actual ₹","Old collection","Total fd collection","Qualification Status","Remarks"], note: "BM club factors: Chairman 125%, Diamond 110%, Gold 100%, Silver 75%. Approved branch target overrides should be entered where higher target applies." },
+        { name: "INS RM AM CONTEST", group: "contests", headers: ["District","Branch Code","Branch Name","Staff ID","BM Name","Club","Insurance Premium ₹","Total Insurance premium","Qualification Status","Remarks"], note: "BM club factors: Chairman 125%, Diamond 110%, Gold 100%, Silver 75%." },
+        { name: "DH,ADH,CM,RM,ARM,SRM CONTEST", group: "contests", headers: ["District","Branch Code","Branch Name","Staff ID","BM Name","Club","Original DJFM Target ₹(Fin target)","Approved DJFM Target ₹(Contest target)","DJFM Business Actual ₹","Achievement %","Insurance Premium ₹(Tgt-2Lakh)","Insurance Policies(Tgt-16 Policies)","Active SS Count (Nov)","Active VS Count (Nov)","New SS Target","New SS Onboarded","New VS Target","New VS Onboarded","DDS Mix >20% as on Nov-26","Nov DDS Base Collection ₹","Till Mar-27 DDS Collection ₹","DDS Growth %","NTB TASC Accounts","BM Qualification Status","Remarks"], note: "BM club factors: Chairman 125%, Diamond 110%, Gold 100%, Silver 75%." },
+        { name: "BCM CONTEST", group: "contests", headers: ["District","Branch Code","Branch Name","Staff ID","BDE Name","Nov-26 Collection ₹","Club","DJFM Target ₹","Nov-26 Active VS Count","VS Target (DJFM)","New VS Onboarded","New DD Accounts","New Account Amount ₹","Old DD Collection Eligible ₹","FD Renewal Eligible ₹","FD Premature Closure Deduction ₹","Total Eligible Business ₹","Sel fd sourcing","Business Ach %","Old DD Demand ₹","Old DD Achievement ₹","Demand Ach Ratio","DJFM New Accts Collection Due ₹ (to Apr)","DJFM New Accts Collection Received ₹","New Accts Collection Ratio","Insurance Premium ₹","Active VS Exemption?","Final Status","Remarks"], note: "Club based on Nov-26 collection: Silver <₹7.5L; Gold ₹7.5L to <₹15L; Diamond >₹15L to ₹25L; Chairman >₹25L. Active VS threshold: 10." },
+        { name: "SMBG ASM CONTEST", group: "contests", headers: ["District","Branch Code","Branch Name","Staff ID","BDE Name","Nov-26 Collection ₹","Club","DJFM Target ₹","Nov-26 Active VS Count","VS Target (DJFM)","New VS Onboarded","New DD Accounts","New Account Amount ₹","Old DD Collection Eligible ₹","FD Renewal Eligible ₹","FD Premature Closure Deduction ₹","Total Eligible Business ₹","Business Ach %","Old DD Demand ₹","Old DD Achievement ₹","Demand Ach Ratio","DJFM New Accts Collection Due ₹ (to Apr)","DJFM New Accts Collection Received ₹","New Accts Collection Ratio","Insurance Premium ₹","Active VS Exemption?","Final Status","Remarks"], note: "Club based on Nov-26 collection: Silver <₹7.5L; Gold ₹7.5L to <₹15L; Diamond >₹15L to ₹25L; Chairman >₹25L. Active VS threshold: 10." },
+        { name: "DD ASM,CCM CONTEST", group: "contests", headers: ["District","Branch Code","Branch Name","Staff ID","BDE Name","Nov-26 Collection ₹","Club","DJFM Target ₹","Nov-26 Active VS Count","VS Target (DJFM)","New VS Onboarded","New DD Accounts","New Account Amount ₹","Old DD Collection Eligible ₹","FD Renewal Eligible ₹","FD Premature Closure Deduction ₹","Total Eligible Business ₹","Business Ach %","Old DD Demand ₹","Old DD Achievement ₹","Demand Ach Ratio","DJFM New Accts Collection Due ₹ (to Apr)","DJFM New Accts Collection Received ₹","New Accts Collection Ratio","Insurance Premium ₹","Active VS Exemption?","Final Status","Remarks"], note: "Club based on Nov-26 collection: Silver <₹7.5L; Gold ₹7.5L to <₹15L; Diamond >₹15L to ₹25L; Chairman >₹25L. Active VS threshold: 10." },
+        { name: "DDSM CONTEST", group: "contests", headers: ["District","Branch Code","Branch Name","Staff ID","BDE Name","Nov-26 Collection ₹","Club","DJFM Target ₹","Nov-26 Active VS Count","VS Target (DJFM)","New VS Onboarded","New DD Accounts","New Account Amount ₹","Old DD Collection Eligible ₹","FD Renewal Eligible ₹","FD Premature Closure Deduction ₹","Total Eligible Business ₹","Business Ach %","Old DD Demand ₹","Old DD Achievement ₹","Demand Ach Ratio","DJFM New Accts Collection Due ₹ (to Apr)","DJFM New Accts Collection Received ₹","New Accts Collection Ratio","Insurance Premium ₹","Active VS Exemption?","Final Status","Remarks"], note: "Club based on Nov-26 collection: Silver <₹7.5L; Gold ₹7.5L to <₹15L; Diamond >₹15L to ₹25L; Chairman >₹25L. Active VS threshold: 10." },
+        { name: "DDTL CONTEST", group: "contests", headers: ["District","Branch Code","Branch Name","Staff ID","BDE Name","Nov-26 Collection ₹","Club","DJFM Target ₹","Nov-26 Active VS Count","VS Target (DJFM)","New VS Onboarded","New DD Accounts","New Account Amount ₹","Old DD Collection Eligible ₹","FD Renewal Eligible ₹","FD Premature Closure Deduction ₹","Total Eligible Business ₹","Business Ach %","Old DD Demand ₹","Old DD Achievement ₹","Demand Ach Ratio","DJFM New Accts Collection Due ₹ (to Apr)","DJFM New Accts Collection Received ₹","New Accts Collection Ratio","Insurance Premium ₹","Active VS Exemption?","Final Status","Remarks"], note: "Club based on Nov-26 collection: Silver <₹7.5L; Gold ₹7.5L to <₹15L; Diamond >₹15L to ₹25L; Chairman >₹25L. Active VS threshold: 10." },
+        { name: "SMBG SM CONTEST", group: "contests", headers: ["District","Branch Code","Branch Name","Staff ID","BDO Name","Nov-26 Collection ₹","Club","DJFM Target ₹","Nov-26 Active SS Count","SS Target (DJFM)","New SS Onboarded","New RD+SMBG Accounts","Old RD+SMBG Collection Eligible ₹","FD Renewal Eligible ₹","FD Premature Closure Deduction ₹","Total Eligible Business ₹","Business Ach %","Old RD/SMBG Demand ₹","Old RD/SMBG Achievement ₹","Demand Ach Ratio","DJFM New Accts Collection Due ₹ (to Apr)","DJFM New Accts Collection Received ₹","New Accts Collection Ratio","Insurance Premium ₹","Active SS Exemption?","Final Status","Remarks"], note: "Club based on Nov-26 collection: Silver <₹5L; Gold ₹5L to <₹10L; Diamond >₹10L. Targets: ₹50L / ₹60L / ₹1.20Cr. Active SS threshold: 40." },
+        { name: "RDTL CONTEST", group: "contests", headers: ["District","Branch Code","Branch Name","Staff ID","BDO Name","Nov-26 Collection ₹","Club","DJFM Target ₹","Nov-26 Active SS Count","SS Target (DJFM)","New SS Onboarded","New RD+SMBG Accounts","Old RD+SMBG Collection Eligible ₹","FD Renewal Eligible ₹","FD Premature Closure Deduction ₹","Total Eligible Business ₹","Business Ach %","Old RD/SMBG Demand ₹","Old RD/SMBG Achievement ₹","Demand Ach Ratio","DJFM New Accts Collection Due ₹ (to Apr)","DJFM New Accts Collection Received ₹","New Accts Collection Ratio","Insurance Premium ₹","Active SS Exemption?","Final Status","Remarks"], note: "Club based on Nov-26 collection: Silver <₹5L; Gold ₹5L to <₹10L; Diamond >₹10L. Targets: ₹50L / ₹60L / ₹1.20Cr. Active SS threshold: 40." },
+        { name: "BO BOM & ABM CONTEST", group: "contests", headers: ["Branch Code","Branch Name","Staff ID","Staff Name","Role","Contest Target ₹","Business Actual Eligible ₹","Business Ach %","FD Premature Closure Deduction ₹","FD Renewal Eligible ₹","Insurance+Life Total ₹","Qualification Status","Remarks"], note: "For CASA RO, TASC RO, Wild Card, BO, BOM, ABM and BCM. Enter approved target and role-specific actuals." },
+        { name: "WILD CARD", group: "contests", headers: ["Branch Code","Branch Name","Staff ID","Staff Name","Role","Contest Target ₹","Business Actual Eligible ₹","Business Ach %","FD Premature Closure Deduction ₹","FD Renewal Eligible ₹","Qualification Status","Remarks"], note: "For Wild Card entries. Enter approved target and role-specific actuals." },
+        { name: "BMMIS", group: "mis", headers: ["District","Branch Code","Branch Name","Staff ID","BM Name","Club","Original DJFM Target ₹(Fin target)","Approved DJFM Target ₹(Contest target)","DJFM Business Actual ₹","Achievement %","Insurance Premium ₹(Tgt-2Lakh)","Insurance Policies(Tgt-16 Policies)","Active SS Count (Nov)","Active VS Count (Nov)","New SS Target","New SS Onboarded","New VS Target","New VS Onboarded","DDS Mix >20% as on Nov-26","Nov DDS Base Collection ₹","Till Mar-27 DDS Collection ₹","DDS Growth %","NTB TASC Accounts","BM Qualification Status","Remarks"], note: "BM club factors: Chairman 125%, Diamond 110%, Gold 100%, Silver 75%." },
+        { name: "BDO_MIS", group: "mis", headers: ["District","Branch Code","Branch Name","Staff ID","BDO Name","Nov-26 Collection ₹","Club","DJFM Target ₹","Nov-26 Active SS Count","SS Target (DJFM)","New SS Onboarded","New RD+SMBG Accounts","Old RD+SMBG Collection Eligible ₹","FD Renewal Eligible ₹","FD Premature Closure Deduction ₹","Total Eligible Business ₹","Business Ach %","Old RD/SMBG Demand ₹","Old RD/SMBG Achievement ₹","Demand Ach Ratio","DJFM New Accts Collection Due ₹ (to Apr)","DJFM New Accts Collection Received ₹","New Accts Collection Ratio","Insurance Premium ₹","Active SS Exemption?","Final Status","Remarks"], note: "Club based on Nov-26 collection: Silver <₹5L; Gold ₹5L to <₹10L; Diamond >₹10L. Active SS threshold: 40." },
+        { name: "BDE_MIS", group: "mis", headers: ["District","Branch Code","Branch Name","Staff ID","BDE Name","Nov-26 Collection ₹","Club","DJFM Target ₹","Nov-26 Active VS Count","VS Target (DJFM)","New VS Onboarded","New DD Accounts","New Account Amount ₹","Old DD Collection Eligible ₹","FD Renewal Eligible ₹","FD Premature Closure Deduction ₹","Total Eligible Business ₹","Business Ach %","Old DD Demand ₹","Old DD Achievement ₹","Demand Ach Ratio","DJFM New Accts Collection Due ₹ (to Apr)","DJFM New Accts Collection Received ₹","New Accts Collection Ratio","Insurance Premium ₹","Active VS Exemption?","Final Status","Remarks"], note: "Club based on Nov-26 collection: Silver <₹7.5L; Gold ₹7.5L to <₹15L; Diamond >₹15L to ₹25L; Chairman >₹25L. Active VS threshold: 10." }
+      ];
+
+      const DEMO_ROWS = [
+        { district: "Gondia", code: "1001", branch: "Demo Branch A", staffId: "D001", name: "Demo Staff A", club: "Gold", status: "Qualified", target: 10000000, actual: 10500000, achPct: "105%" },
+        { district: "Bhandara", code: "1002", branch: "Demo Branch B", staffId: "D002", name: "Demo Staff B", club: "Silver", status: "Pending", target: 7500000, actual: 4500000, achPct: "60%" },
+        { district: "Nagpur", code: "1003", branch: "Demo Branch C", staffId: "D003", name: "Demo Staff C", club: "Diamond", status: "Pending", target: 12000000, actual: 9600000, achPct: "80%" }
+      ];
+
+      const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+      const fmtINR = (n) => "₹" + Number(n || 0).toLocaleString("en-IN");
+
+      function demoValue(header, row) {
+        const k = header.trim().toLowerCase();
+        if (k === "district") return row.district;
+        if (k === "branch code") return row.code;
+        if (k === "branch name") return row.branch;
+        if (k === "staff id") return row.staffId;
+        if (k === "club") return row.club;
+        if (k.includes("name")) return row.name;
+        if (k.includes("status")) return `${row.status} (demo)`;
+        if (k === "remarks") return "Illustrative only";
+        if (k === "role") return "Demo role";
+        if (k.includes("exemption")) return "No";
+        if (k.includes("target") && k.includes("₹")) return fmtINR(row.target);
+        if (k.includes("actual") || k.includes("total eligible business")) return fmtINR(row.actual);
+        if (k.includes("ach") && k.includes("%")) return row.achPct;
+        return "—";
+      }
+
+      const root = document.documentElement;
+      const sidebar = document.getElementById("sidebar");
+      const drawerBackdrop = document.getElementById("drawerBackdrop");
+      const themeIcon = document.getElementById("themeIcon");
+      const crumbCurrent = document.getElementById("crumbCurrent");
+      const pageTitle = document.getElementById("pageTitle");
+      const pageSubtitle = document.getElementById("pageSubtitle");
+      const kpiGrid = document.getElementById("kpiGrid");
+      const tableTitle = document.getElementById("tableTitle");
+      const rowCount = document.getElementById("rowCount");
+      const reportTable = document.getElementById("reportTable");
+      const searchBackdrop = document.getElementById("searchBackdrop");
+      const searchInput = document.getElementById("searchInput");
+      const searchResults = document.getElementById("searchResults");
+
+      const fDistrict = document.getElementById("fDistrict");
+      const fBranch = document.getElementById("fBranch");
+      const fClub = document.getElementById("fClub");
+      const fStatus = document.getElementById("fStatus");
+      const fSearch = document.getElementById("fSearch");
+
+      function fillSelect(el, values) {
+        el.insertAdjacentHTML("beforeend", values.map((v) => `<option value="${esc(v)}">${esc(v)}</option>`).join(""));
+      }
+      fillSelect(fDistrict, ["Gondia", "Bhandara", "Nagpur"]);
+      fillSelect(fBranch, ["Demo Branch A", "Demo Branch B", "Demo Branch C"]);
+      fillSelect(fClub, ["Gold", "Silver", "Diamond"]);
+      fillSelect(fStatus, ["Qualified", "Pending"]);
+
+      const contestIcon = `<svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>`;
+      const misIcon = `<svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>`;
+
+      const contestNavList = document.getElementById("contestNavList");
+      const misNavList = document.getElementById("misNavList");
+
+      SCHEMAS.forEach((s, i) => {
+        const html = `<button class="nav-item" data-index="${i}" title="${esc(s.name)}" type="button">${s.group === "mis" ? misIcon : contestIcon}<span class="nav-label">${esc(s.name)}</span></button>`;
+        (s.group === "mis" ? misNavList : contestNavList).insertAdjacentHTML("beforeend", html);
+      });
+
+      let currentIndex = -1;
+      let visibleHeaders = [];
+      let visibleRows = [];
+
+      function getFilteredRows() {
+        const q = (fSearch.value || "").trim().toLowerCase();
+        return DEMO_ROWS.filter((r) =>
+          (!fDistrict.value || r.district === fDistrict.value) &&
+          (!fBranch.value || r.branch === fBranch.value) &&
+          (!fClub.value || r.club === fClub.value) &&
+          (!fStatus.value || r.status === fStatus.value) &&
+          (!q || `${r.staffId} ${r.name} ${r.branch} ${r.district}`.toLowerCase().includes(q))
+        );
+      }
+
+      const SR_COLORS = [
+        "#2563eb", "#7c3aed", "#db2777", "#ea580c",
+        "#16a34a", "#0891b2", "#4f46e5", "#d97706",
+        "#0d9488", "#e11d48", "#65a30d", "#9333ea",
+        "#0284c7", "#ca8a04", "#059669", "#dc2626"
+      ];
+      let contestSeq = 0;
+      let misSeq = 0;
+      const MODULES_INDEX = SCHEMAS.map((s, idx) => {
+        const isMis = s.group === "mis";
+        const sr = String(isMis ? ++misSeq : ++contestSeq).padStart(2, "0");
+        const groupLabel = isMis ? "Role MIS" : "Contest";
+        return { s, idx, sr, groupLabel, color: SR_COLORS[idx % SR_COLORS.length], key: `${s.name} ${groupLabel} #${sr}`.toLowerCase() };
+      });
+      const CONTEST_COUNT = SCHEMAS.filter((s) => s.group !== "mis").length;
+      const MIS_COUNT = SCHEMAS.length - CONTEST_COUNT;
+
+      function renderCard({ s, idx, sr, groupLabel, color }) {
+        return `<button class="module-card" type="button" data-open-index="${idx}" style="--sr-fg:${color}">
+          <div class="module-card-top">
+            <span class="module-sr">#${sr}</span>
+            <span class="module-group">${groupLabel}</span>
+          </div>
+          <div class="module-name">${esc(s.name)}</div>
+          <div class="module-card-foot">
+            <span>${s.headers.length} MIS columns</span>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+          </div>
+        </button>`;
+      }
+
+      function renderModuleGrid() {
+        const mq = (moduleSearch.value || "").trim().toLowerCase();
+        const matched = mq ? MODULES_INDEX.filter((m) => m.key.includes(mq) || m.sr === mq) : MODULES_INDEX;
+        const contests = matched.filter((m) => m.s.group !== "mis");
+        const roleMis = matched.filter((m) => m.s.group === "mis");
+        visibleHeaders = ["#", "Contest category", "Group", "MIS columns"];
+        visibleRows = matched.map(({ s, idx, groupLabel }) => [idx + 1, s.name, groupLabel, s.headers.length]);
+        rowCount.textContent = mq ? `${contests.length} of ${CONTEST_COUNT} modules` : `${CONTEST_COUNT} modules`;
+        roleMisCount.textContent = mq ? `${roleMis.length} of ${MIS_COUNT} modules` : `${MIS_COUNT} modules`;
+        moduleGrid.innerHTML = contests.length
+          ? contests.map(renderCard).join("")
+          : (!roleMis.length ? `<div style="grid-column:1/-1;text-align:center;color:var(--ink-gray-5);padding:28px;">No matching modules</div>` : "");
+        roleMisGrid.innerHTML = roleMis.map(renderCard).join("");
+        roleMisSection.hidden = roleMis.length === 0;
+      }
+
+      const filtersBar = document.getElementById("filtersBar");
+      const moduleGrid = document.getElementById("moduleGrid");
+      const roleMisSection = document.getElementById("roleMisSection");
+      const roleMisGrid = document.getElementById("roleMisGrid");
+      const roleMisCount = document.getElementById("roleMisCount");
+      const tableWrap = document.getElementById("tableWrap");
+      const moduleSearch = document.getElementById("moduleSearch");
+      const overviewTools = document.getElementById("overviewTools");
+      const viewCardsBtn = document.getElementById("viewCardsBtn");
+      const viewListBtn = document.getElementById("viewListBtn");
+      const exportBtn = document.getElementById("exportBtn");
+
+      function applyOverviewView(mode) {
+        const isList = mode === "list";
+        moduleGrid.classList.toggle("list-view", isList);
+        roleMisGrid.classList.toggle("list-view", isList);
+        viewCardsBtn.classList.toggle("active", !isList);
+        viewCardsBtn.setAttribute("aria-pressed", String(!isList));
+        viewListBtn.classList.toggle("active", isList);
+        viewListBtn.setAttribute("aria-pressed", String(isList));
+        localStorage.setItem("contest_overview_view", isList ? "list" : "cards");
+      }
+      applyOverviewView(localStorage.getItem("contest_overview_view") || "cards");
+      [viewCardsBtn, viewListBtn].forEach((btn) => {
+        btn.addEventListener("click", () => applyOverviewView(btn.dataset.view));
+      });
+      const tableCard = document.getElementById("tableCard");
+      const floatingStars = document.getElementById("floatingStars");
+      const fluidBg = document.getElementById("fluidBg");
+      const fluidCursor = document.getElementById("fluidCursor");
+
+      if (fluidBg && fluidCursor && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        let tx = window.innerWidth * 0.5, ty = window.innerHeight * 0.45;
+        let cx = tx, cy = ty, active = false, raf = 0;
+        let bgRect = fluidBg.getBoundingClientRect();
+        const refreshRect = () => { bgRect = fluidBg.getBoundingClientRect(); };
+        window.addEventListener("resize", refreshRect, { passive: true });
+        fluidBg.addEventListener("transitionend", refreshRect);
+        const tick = () => {
+          cx += (tx - cx) * 0.085;
+          cy += (ty - cy) * 0.085;
+          fluidCursor.style.transform = `translate3d(${cx - bgRect.left}px, ${cy - bgRect.top}px, 0)`;
+          if (Math.abs(tx - cx) > 0.25 || Math.abs(ty - cy) > 0.25) {
+            raf = requestAnimationFrame(tick);
+          } else {
+            raf = 0;
+          }
+        };
+        document.addEventListener("pointermove", (e) => {
+          tx = e.clientX; ty = e.clientY;
+          if (!active) { active = true; refreshRect(); fluidCursor.style.opacity = "0.85"; }
+          if (!raf) raf = requestAnimationFrame(tick);
+        }, { passive: true });
+        document.addEventListener("pointerleave", () => {
+          active = false; fluidCursor.style.opacity = "0";
+        });
+      }
+
+      const STAR_COLORS = ["#f59e0b", "#6366f1", "#ec4899", "#0ea5e9", "#10b981", "#8b5cf6"];
+      floatingStars.innerHTML = Array.from({ length: 22 }, (_, i) => {
+        const left = ((i * 37 + 11) % 94) + 3;
+        const size = 10 + (i % 4) * 4;
+        const dur = 12 + (i % 7) * 2.5;
+        const delay = -((i * 1.9) % dur);
+        const peak = (0.34 + (i % 4) * 0.08).toFixed(2);
+        const color = STAR_COLORS[i % STAR_COLORS.length];
+        return `<svg class="floating-star" style="left:${left}%;width:${size}px;height:${size}px;--dur:${dur}s;--delay:${delay}s;--peak:${peak};--star-color:${color};" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.1 7.9L22 12l-7.9 2.1L12 22l-2.1-7.9L2 12l7.9-2.1L12 2z"/></svg>`;
+      }).join("");
+
+      function render() {
+        const schema = currentIndex >= 0 ? SCHEMAS[currentIndex] : null;
+        const rows = getFilteredRows();
+
+        document.querySelectorAll(".nav-item[data-index]").forEach((btn) => {
+          btn.classList.toggle("active", Number(btn.dataset.index) === currentIndex);
+        });
+
+        filtersBar.hidden = !schema;
+        moduleGrid.hidden = !!schema;
+        roleMisSection.hidden = !!schema;
+        tableWrap.hidden = !schema;
+        overviewTools.hidden = !!schema;
+        exportBtn.hidden = !schema;
+        floatingStars.hidden = !!schema;
+        tableCard.classList.toggle("frameless", !schema);
+
+        const title = schema ? schema.name : "Dashboard";
+        if (crumbCurrent) crumbCurrent.textContent = schema ? schema.name : "Dashboard";
+        pageTitle.textContent = title;
+        pageSubtitle.textContent = schema
+          ? `${schema.headers.length} MIS columns · Role-wise criteria & qualification view`
+          : "";
+        pageSubtitle.hidden = !schema;
+
+        tableTitle.textContent = schema ? "Role-wise MIS" : "Contest modules";
+
+        const kpiCard = (lbl, val, sub, iconSvg) =>
+          `<div class="kpi-card">
+            <div class="kpi-top"><span class="kpi-label">${lbl}</span><span class="kpi-icon">${iconSvg}</span></div>
+            <div class="kpi-value">${val}</div>
+            ${sub ? `<div class="kpi-sub">${sub}</div>` : ""}
+          </div>`;
+
+        if (schema) {
+          const qualifiedCount = rows.filter((r) => r.status === "Qualified").length;
+          const pendingCount = rows.length - qualifiedCount;
+          kpiGrid.innerHTML = [
+            kpiCard("Sample records", rows.length, "Filtered rows", '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>'),
+            kpiCard("Qualified (demo)", qualifiedCount, "Meeting criteria", '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>'),
+            kpiCard("Pending (demo)", pendingCount, "Action needed", '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>'),
+            kpiCard("MIS columns", schema.headers.length, "Tracked fields", '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18M9 21V9"/></svg>')
+          ].join("");
+
+          visibleHeaders = schema.headers;
+          visibleRows = rows.map((r) => schema.headers.map((h) => demoValue(h, r)));
+          rowCount.textContent = `${visibleRows.length} records · ${visibleHeaders.length} columns · Scroll horizontally for full MIS`;
+          reportTable.innerHTML = `<thead><tr>${visibleHeaders.map((h) => `<th>${esc(h)}</th>`).join("")}</tr></thead><tbody>${
+            visibleRows.length
+              ? visibleRows.map((r) => `<tr>${r.map((v) => {
+                  const s = String(v);
+                  if (s.includes("Qualified (demo)")) return `<td><span class="badge good">${esc(s)}</span></td>`;
+                  if (s.includes("Pending (demo)")) return `<td><span class="badge warn">${esc(s)}</span></td>`;
+                  const isNum = s.startsWith("₹") || /^\d+(\.\d+)?%?$/.test(s);
+                  return `<td class="${isNum ? "num" : ""}">${esc(s)}</td>`;
+                }).join("")}</tr>`).join("")
+              : `<tr><td colspan="${visibleHeaders.length}" style="text-align:center;color:var(--ink-gray-5);padding:24px;">No matching records</td></tr>`
+          }</tbody>`;
+        } else {
+          kpiGrid.innerHTML = [
+            kpiCard("Contest categories", CONTEST_COUNT, "Active contests", '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>'),
+            kpiCard("Role MIS", MIS_COUNT, "Role-wise sheets", '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" x2="8" y1="13" y2="13"/><line x1="16" x2="8" y1="17" y2="17"/></svg>'),
+            kpiCard("Total modules", SCHEMAS.length, "Across portal", '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>'),
+            kpiCard("Reporting period", "DJFM", "Dec 2026 – Mar 2027", '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>')
+          ].join("");
+          renderModuleGrid();
+        }
+      }
+
+      function selectModule(idx) {
+        currentIndex = idx;
+        closeDrawer();
+        render();
+      }
+
+      document.getElementById("sidebarNav").addEventListener("click", (e) => {
+        const btn = e.target.closest(".nav-item[data-index]");
+        if (btn) selectModule(Number(btn.dataset.index));
+      });
+      [moduleGrid, roleMisGrid, reportTable].forEach((el) => {
+        el.addEventListener("click", (e) => {
+          const target = e.target.closest("[data-open-index]");
+          if (target) selectModule(Number(target.dataset.openIndex));
+        });
+      });
+      [fDistrict, fBranch, fClub, fStatus].forEach((el) => el.addEventListener("change", render));
+      fSearch.addEventListener("input", render);
+      moduleSearch.addEventListener("input", renderModuleGrid);
+      document.getElementById("resetBtn").addEventListener("click", () => {
+        [fDistrict, fBranch, fClub, fStatus, fSearch].forEach((el) => { el.value = ""; });
+        render();
+      });
+
+      // CSV Export
+      document.getElementById("exportBtn").addEventListener("click", () => {
+        const csv = [visibleHeaders, ...visibleRows]
+          .map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(","))
+          .join("\r\n");
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(new Blob(["\uFEFF" + csv], { type: "text/csv" }));
+        a.download = currentIndex >= 0 ? `${SCHEMAS[currentIndex].name.replace(/\W+/g, "_")}.csv` : "DJFM_Contest_Overview.csv";
+        a.click();
+        URL.revokeObjectURL(a.href);
+      });
+
+      // Theme toggle
+      const SUN_ICON = '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>';
+      const MOON_ICON = '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>';
+      function applyTheme(t) {
+        if (t === "dark") { root.setAttribute("data-theme", "dark"); if (themeIcon) themeIcon.innerHTML = SUN_ICON; }
+        else { root.removeAttribute("data-theme"); if (themeIcon) themeIcon.innerHTML = MOON_ICON; }
+        localStorage.setItem("contest_theme", t);
+      }
+      applyTheme(localStorage.getItem("contest_theme") || "dark");
+      const themeToggle = document.getElementById("themeToggle");
+      if (themeToggle) themeToggle.addEventListener("click", () => applyTheme(root.getAttribute("data-theme") === "dark" ? "light" : "dark"));
+
+      // Sidebar collapse
+      if (localStorage.getItem("contest_sidebar_collapsed") === "1") sidebar.classList.add("collapsed");
+      document.getElementById("collapseBtn").addEventListener("click", () => {
+        localStorage.setItem("contest_sidebar_collapsed", sidebar.classList.toggle("collapsed") ? "1" : "0");
+      });
+
+      // Section collapse
+      document.querySelectorAll(".section-toggle").forEach((b) => {
+        b.addEventListener("click", () => b.closest(".nav-section").classList.toggle("closed"));
+      });
+
+      // Mobile drawer
+      function closeDrawer() { sidebar.classList.remove("mobile-open"); drawerBackdrop.classList.remove("open"); }
+      document.getElementById("mobileMenuBtn").addEventListener("click", () => {
+        sidebar.classList.add("mobile-open"); drawerBackdrop.classList.add("open");
+      });
+      drawerBackdrop.addEventListener("click", closeDrawer);
+
+      // Brand dropdown
+      const brandMenuBtn = document.getElementById("brandMenuBtn");
+      const brandMenu = document.getElementById("brandMenu");
+      brandMenuBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const open = brandMenu.classList.toggle("open");
+        brandMenuBtn.setAttribute("aria-expanded", open ? "true" : "false");
+      });
+      document.getElementById("menuThemeToggle").addEventListener("click", () => {
+        applyTheme(root.getAttribute("data-theme") === "dark" ? "light" : "dark");
+        brandMenu.classList.remove("open");
+      });
+      document.addEventListener("click", (e) => {
+        if (!brandMenu.contains(e.target) && e.target !== brandMenuBtn) {
+          brandMenu.classList.remove("open");
+          brandMenuBtn.setAttribute("aria-expanded", "false");
+        }
+      });
+
+      // Cmd+K search
+      function renderSearch(q) {
+        const term = (q || "").trim().toLowerCase();
+        const items = [{ label: "Dashboard", idx: -1 }, ...SCHEMAS.map((s, i) => ({ label: s.name, idx: i }))]
+          .filter((x) => x.label.toLowerCase().includes(term));
+        searchResults.innerHTML = items.length
+          ? items.map((x) => `<button class="search-item" type="button" data-sidx="${x.idx}">${esc(x.label)}</button>`).join("")
+          : `<div style="padding:12px;color:var(--ink-gray-5);font-size:12.5px;">No matching modules</div>`;
+        searchResults.querySelectorAll("[data-sidx]").forEach((el) => {
+          el.addEventListener("click", () => { selectModule(Number(el.dataset.sidx)); searchBackdrop.classList.remove("open"); });
+        });
+      }
+      function openSearch() {
+        searchBackdrop.classList.add("open"); searchInput.value = ""; renderSearch("");
+        setTimeout(() => searchInput.focus(), 10);
+      }
+      document.getElementById("searchTrigger").addEventListener("click", openSearch);
+      searchInput.addEventListener("input", () => renderSearch(searchInput.value));
+      searchBackdrop.addEventListener("click", (e) => { if (e.target === searchBackdrop) searchBackdrop.classList.remove("open"); });
+      document.addEventListener("keydown", (e) => {
+        if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+          e.preventDefault();
+          searchBackdrop.classList.contains("open") ? searchBackdrop.classList.remove("open") : openSearch();
+        } else if (e.key === "Escape") {
+          searchBackdrop.classList.remove("open");
+          closeDrawer();
+        }
+      });
+
+      render();
+
+      const splashScreen = document.getElementById("splashScreen");
+      if (splashScreen) {
+        const dismissSplash = () => {
+          if (splashScreen.classList.contains("hide")) return;
+          splashScreen.classList.add("hide");
+          setTimeout(() => splashScreen.remove(), 480);
+        };
+        const delay = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 150 : 3600;
+        splashScreen.addEventListener("click", dismissSplash);
+        setTimeout(dismissSplash, delay);
+      }
+    })();
+  </script>
+</body>
+</html>
