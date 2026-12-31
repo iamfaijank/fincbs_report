@@ -10935,6 +10935,13 @@ const collapsed = !self.plCollapsed || self.plCollapsed[sch.schedule_number] !==
 							<input type="date" id="bp-only-date" value="${dashboardInstance.state.selectedDate || ''}" placeholder="Select date" style="padding: 4px 10px; border: 1px solid #cbd5e1; border-radius: 4px; font-size: 12px; color: #1b263b; background: white; outline: none;">
 							<input type="text" id="bp-only-search" placeholder="Search branch or SOL ID..." style="padding: 5px 12px; border: 1px solid #cbd5e1; border-radius: 4px; font-size: 13px; outline: none; min-width: 200px; background: white; color: #1b263b;">
 							<button type="button" id="bp-only-refetch" style="background: #e2e8f0; color: #475569; border: none; padding: 4px 10px; font-size: 12px; font-weight: 600; border-radius: 4px; cursor: pointer;">⟳ Refetch</button>
+							<div style="display: flex; align-items: center; gap: 6px; margin-left: auto;">
+								<span style="font-weight: bold; color: #0d1b2a; font-size: 13px; white-space: nowrap;">Format:</span>
+								<div class="btn-group mis-format-toggle" role="group">
+									<button type="button" class="btn btn-sm mis-format-btn ${dashboardInstance.state.formatMode === 'number' ? 'active' : ''}" data-format="number" style="background: ${dashboardInstance.state.formatMode === 'number' ? '#417d81' : '#e2e8f0'}; color: ${dashboardInstance.state.formatMode === 'number' ? 'white' : '#475569'}; border: none; padding: 4px 10px; font-size: 12px; font-weight: 600; border-radius: 4px 0 0 4px; cursor: pointer;">Numbers</button>
+									<button type="button" class="btn btn-sm mis-format-btn ${dashboardInstance.state.formatMode === 'words' ? 'active' : ''}" data-format="words" style="background: ${dashboardInstance.state.formatMode === 'words' ? '#417d81' : '#e2e8f0'}; color: ${dashboardInstance.state.formatMode === 'words' ? 'white' : '#475569'}; border: none; padding: 4px 10px; font-size: 12px; font-weight: 600; border-radius: 0 4px 4px 0; cursor: pointer;">Words</button>
+								</div>
+							</div>
 						</div>
 						<div id="bp-only-loading" style="width: 100%; margin-top: 10px; font-family: 'Inter', sans-serif;">Loading...</div>
 						<div id="bp-only-table-container"></div>
@@ -10963,6 +10970,7 @@ const collapsed = !self.plCollapsed || self.plCollapsed[sch.schedule_number] !==
 							if (v == null || v === "") return "-";
 							const n = Number(v);
 							if (isNaN(n)) return String(v);
+							if (dashboardInstance.state.formatMode === 'words' && Math.abs(n) < 1000) return dashboardInstance.spellCardValue(n);
 							return DRISHTI_EN_IN_FMT_2DP.format(n);
 						};
 						let html = '<table style="width: 100%; border-collapse: collapse; font-family: \'Inter\', sans-serif; font-size: 13px;">' +
@@ -10986,6 +10994,11 @@ const collapsed = !self.plCollapsed || self.plCollapsed[sch.schedule_number] !==
 
 					container.off("input", "#bp-only-search").on("input", "#bp-only-search", function () {
 						self.searchTerm = $(this).val() || "";
+						renderTable();
+					});
+
+					container.off("click", ".mis-format-btn").on("click", ".mis-format-btn", function () {
+						dashboardInstance.state.formatMode = $(this).data("format");
 						renderTable();
 					});
 
