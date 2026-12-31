@@ -10955,16 +10955,16 @@ const collapsed = !self.plCollapsed || self.plCollapsed[sch.schedule_number] !==
 						}
 						const cols = [
 							{ key: "branch", label: "Branch / SOL" },
-							{ key: "total_book", label: "Total Book" },
 							{ key: "sa_book", label: "SA" },
 							{ key: "ca_book", label: "CA" },
-							{ key: "tasc_book", label: "TASC" },
 							{ key: "fd_book", label: "FD" },
 							{ key: "rd_book", label: "RD" },
 							{ key: "dds_book", label: "DDS" },
 							{ key: "smbg_book", label: "SMBG" },
 							{ key: "dam_book", label: "DAM" },
-							{ key: "share_book", label: "Share" }
+							{ key: "share_book", label: "Share" },
+							{ key: "tasc_book", label: "TASC" },
+							{ key: "total_book", label: "Total Book" }
 						];
 						const fmtVal = (v) => {
 							if (v == null || v === "") return "-";
