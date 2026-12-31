@@ -10921,6 +10921,66 @@ const collapsed = !self.plCollapsed || self.plCollapsed[sch.schedule_number] !==
 						self.renderMisTable(container.find("#mis-sp-table-container"), dashboardInstance);
 					});
 				}
+			},
+			{
+				id: "book_position_only",
+				name: "BookPositionOnly",
+				tableData: [],
+				searchTerm: "",
+				allExpanded: false,
+				render: function (container, dashboardInstance, seq) {
+					const self = this;
+					container.html(`
+						<div style="display: flex; gap: 8px; align-items: center; margin-bottom: 10px;" id="bp-only-controls">
+							<input type="date" id="bp-only-date" value="${dashboardInstance.state.selectedDate || ''}" placeholder="Select date" style="padding: 4px 10px; border: 1px solid #cbd5e1; border-radius: 4px; font-size: 12px; color: #1b263b; background: white; outline: none;">
+							<input type="text" id="bp-only-search" placeholder="Search branch or SOL ID..." style="padding: 5px 12px; border: 1px solid #cbd5e1; border-radius: 4px; font-size: 13px; outline: none; min-width: 200px; background: white; color: #1b263b;">
+							<button type="button" id="bp-only-refetch" style="background: #e2e8f0; color: #475569; border: none; padding: 4px 10px; font-size: 12px; font-weight: 600; border-radius: 4px; cursor: pointer;">⟳ Refetch</button>
+						</div>
+						<div id="bp-only-loading" style="width: 100%; margin-top: 10px; font-family: 'Inter', sans-serif;">Loading...</div>
+						<div id="bp-only-table-container"></div>
+					`);
+
+					const renderTable = function () {
+						let data = self.tableData || [];
+						const term = (self.searchTerm || "").toLowerCase().trim();
+						if (term) {
+							data = data.filter(r => (r.branch || "").toLowerCase().includes(term) || (r.sol_id || "").toLowerCase().includes(term));
+						}
+						const cols = [
+							{ key: "branch", label: "Branch / SOL" },
+							{ key: "total_book", label: "Total Book" },
+							{ key: "sa_book", label: "SA" },
+							{ key: "ca_book", label: "CA" },
+							{ key: "tasc_book", label: "TASC" },
+							{ key: "fd_book", label: "FD" },
+							{ key: "rd_book", label: "RD" },
+							{ key: "dds_book", label: "DDS" },
+							{ key: "smbg_book", label: "SMBG" },
+							{ key: "dam_book", label: "DAM" },
+							{ key: "share_book", label: "Share" }
+						];
+						let html = '<table style="width: 100%; border-collapse: collapse; font-family: \'Inter\', sans-serif; font-size: 13px;">' +
+							'<thead><tr>' + cols.map(c => '<th style="text-align: left; padding: 8px; border: 1px solid #e2e8f0; background: #f8fafc;">' + c.label + '</th>').join('') + '</tr></thead>' +
+							'<tbody>' + data.map(r => '<tr>' + cols.map(c => '<td style="padding: 8px; border: 1px solid #e2e8f0;">' + (r[c.key] == null ? '' : r[c.key]) + '</td>').join('') + '</tr>').join('') + '</tbody></table>';
+						container.find("#bp-only-table-container").html(html);
+					};
+
+					frappe.call({
+						method: "custom_report.custom_report.page.sahayog_dashboard.sahayog_dashboard.get_book_position_only_data",
+						args: { selected_date: dashboardInstance.state.selectedDate },
+						callback: function (r) {
+							if (r.message) {
+								self.tableData = r.message || [];
+								renderTable();
+							}
+						}
+					});
+
+					container.off("input", "#bp-only-search").on("input", "#bp-only-search", function () {
+						self.searchTerm = $(this).val() || "";
+						renderTable();
+					});
+				}
 			}
 		];
 
@@ -11024,6 +11084,7 @@ const collapsed = !self.plCollapsed || self.plCollapsed[sch.schedule_number] !==
 			staff_productivity: "Staff Productivity (as per MIS report source)",
 			portfolio_summary: "Portfolio Summary (as per MIS report source)",
 			agent_wise_demand_collection: "Agent  Wise Report / Demand Collection (as per MIS report source)",
+			book_position_only: "Book Position Only (Deposit & Book Position)",
 			agent_wise_ss_vs: "SS and VS Report",
 			crm_lead_conversion: "CRM Lead (as per MIS report source)",
 		};
