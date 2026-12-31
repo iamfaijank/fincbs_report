@@ -10962,7 +10962,7 @@ const collapsed = !self.plCollapsed || self.plCollapsed[sch.schedule_number] !==
 								</div>
 							</div>
 						</div>
-						<div id="bp-only-loading" style="width: 100%; margin-top: 10px;">${bpSkeletonHtml()}</div>
+						<div id="bp-only-loading" style="width: 100%; margin-top: 10px;">${bpSkeletonHtml}</div>
 						<div id="bp-only-table-container"></div>
 					`);
 
