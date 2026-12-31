@@ -2609,9 +2609,8 @@ def get_book_position_only_data(selected_date=None):
     rows = []
     for sol_id, b in branches_map.items():
         try:
+            data = None
             if selected_date:
-                # Use the selected date only if the branch has data for it;
-                # otherwise fall back to the branch's last available date.
                 has_rows = frappe.db.get_list(
                     "Book Position and Account Details",
                     filters={"sol_id": sol_id, "date": selected_date},
@@ -2620,13 +2619,29 @@ def get_book_position_only_data(selected_date=None):
                 )
                 if has_rows:
                     data = get_book_position_details(sol_id, selected_date)
-                else:
-                    data = get_book_position_details(sol_id)
             else:
                 data = get_book_position_details(sol_id)
         except Exception:
             continue
         if not data:
+            # No data for this branch on the selected date: the table shows "-" (null) for its columns.
+            rows.append({
+                "sol_id": sol_id,
+                "branch": b.get("branch_name") or sol_id,
+                "zone": b.get("zone") or "",
+                "region": b.get("region") or "",
+                "district": b.get("district") or "",
+                "total_book": None,
+                "sa_book": None,
+                "ca_book": None,
+                "tasc_book": None,
+                "fd_book": None,
+                "rd_book": None,
+                "dds_book": None,
+                "smbg_book": None,
+                "dam_book": None,
+                "share_book": None,
+            })
             continue
         rows.append({
             "sol_id": sol_id,
