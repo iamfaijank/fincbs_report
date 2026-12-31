@@ -10959,9 +10959,15 @@ const collapsed = !self.plCollapsed || self.plCollapsed[sch.schedule_number] !==
 							{ key: "dam_book", label: "DAM" },
 							{ key: "share_book", label: "Share" }
 						];
+						const fmtVal = (v) => {
+							if (v == null || v === "") return "";
+							const n = Number(v);
+							if (isNaN(n)) return String(v);
+							return DRISHTI_EN_IN_FMT_2DP.format(n);
+						};
 						let html = '<table style="width: 100%; border-collapse: collapse; font-family: \'Inter\', sans-serif; font-size: 13px;">' +
 							'<thead><tr>' + cols.map(c => '<th style="text-align: left; padding: 8px; border: 1px solid #e2e8f0; background: #f8fafc;">' + c.label + '</th>').join('') + '</tr></thead>' +
-							'<tbody>' + data.map(r => '<tr>' + cols.map(c => '<td style="padding: 8px; border: 1px solid #e2e8f0;">' + (r[c.key] == null ? '' : r[c.key]) + '</td>').join('') + '</tr>').join('') + '</tbody></table>';
+							'<tbody>' + data.map(r => '<tr>' + cols.map(c => '<td style="padding: 8px; border: 1px solid #e2e8f0;">' + fmtVal(r[c.key]) + '</td>').join('') + '</tr>').join('') + '</tbody></table>';
 						container.find("#bp-only-table-container").html(html);
 					};
 
