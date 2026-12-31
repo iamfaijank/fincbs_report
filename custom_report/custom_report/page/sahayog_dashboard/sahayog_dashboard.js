@@ -10931,6 +10931,25 @@ const collapsed = !self.plCollapsed || self.plCollapsed[sch.schedule_number] !==
 				allExpanded: false,
 				render: function (container, dashboardInstance, seq) {
 					const self = this;
+					const bpSkeletonCols = ["Branch / SOL", "Total Book", "SA", "CA", "TASC", "FD", "RD", "DDS", "SMBG", "DAM", "Share"];
+					const bpSkeletonRows = [1, 2, 3].map(function (i) {
+						let cells = "";
+						for (let c = 0; c < bpSkeletonCols.length; c++) {
+							cells += '<td><div class="mis-skeleton-pulse" style="width: ' + (20 + ((i * 7 + c * 13) % 40)) + 'px; height: 16px;"></div></td>';
+						}
+						return '<tr style="background: ' + (i % 2 === 0 ? '#f8fafc' : '#fff') + ';">' + cells + '</tr>';
+					});
+					const bpSkeletonHtml = '<style>' +
+						'.mis-skeleton-table { width: 100%; border-collapse: separate; border-spacing: 0; border: 1px solid #e2e8f0; border-radius: 8px; overflow: hidden; background: #fff; }' +
+						'.mis-skeleton-table th { background: #f1f5f9; padding: 10px 12px; border-bottom: 1px solid #cbd5e1; font-weight: 600; font-size: 12px; color: #475569; text-transform: uppercase; text-align: left; }' +
+						'.mis-skeleton-table td { padding: 12px; border-bottom: 1px solid #f1f5f9; }' +
+						'.mis-skeleton-pulse { background: linear-gradient(-90deg, #f1f5f9 0%, #e2e8f0 50%, #f1f5f9 100%); background-size: 400% 400%; animation: mis-shimmer 1.5s ease-in-out infinite; border-radius: 4px; height: 16px; }' +
+						'@keyframes mis-shimmer { 0% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }' +
+						'</style>' +
+						'<table class="mis-skeleton-table"><thead><tr>' +
+						bpSkeletonCols.map(function (c) { return '<th style="text-align: left; padding: 8px;">' + c + '</th>'; }).join('') +
+						'</tr></thead><tbody>' + bpSkeletonRows.join('') + '</tbody></table>';
+
 					container.html(`
 						<div style="display: flex; gap: 8px; align-items: center; margin-bottom: 10px;" id="bp-only-controls">
 							<input type="date" id="bp-only-date" value="${dashboardInstance.state.selectedDate || ''}" placeholder="Select date" style="padding: 4px 10px; border: 1px solid #cbd5e1; border-radius: 4px; font-size: 12px; color: #1b263b; background: white; outline: none;">
@@ -10944,7 +10963,7 @@ const collapsed = !self.plCollapsed || self.plCollapsed[sch.schedule_number] !==
 								</div>
 							</div>
 						</div>
-						<div id="bp-only-loading" style="width: 100%; margin-top: 10px; font-family: 'Inter', sans-serif;">Loading...</div>
+						<div id="bp-only-loading" style="width: 100%; margin-top: 10px;">${bpSkeletonHtml}</div>
 						<div id="bp-only-table-container"></div>
 					`);
 
@@ -10987,6 +11006,7 @@ const collapsed = !self.plCollapsed || self.plCollapsed[sch.schedule_number] !==
 							callback: function (r) {
 								if (r.message) {
 									self.tableData = r.message || [];
+									container.find("#bp-only-loading").hide();
 									renderTable();
 								}
 							}
