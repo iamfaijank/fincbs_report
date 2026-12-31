@@ -2605,6 +2605,13 @@ def get_book_position_only_data(selected_date=None):
     """
     from custom_report.branch_v1 import get_book_position_details
 
+    # Use a single date (the latest available) when none is selected,
+    # so the report shows data for that one date only.
+    if not selected_date:
+        selected_date = frappe.db.get_value(
+            "Book Position and Account Details", {}, "MAX(date)"
+        )
+
     branches_map = get_sahayog_branches_cached() or {}
     rows = []
     for sol_id, b in branches_map.items():
