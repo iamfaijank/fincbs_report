@@ -10932,7 +10932,7 @@ const collapsed = !self.plCollapsed || self.plCollapsed[sch.schedule_number] !==
 					const self = this;
 					container.html(`
 						<div style="display: flex; gap: 8px; align-items: center; margin-bottom: 10px;" id="bp-only-controls">
-							<input type="date" id="bp-only-date" value="${dashboardInstance.state.selectedDate || ''}" placeholder="Select date" style="padding: 4px 10px; border: 1px solid #cbd5e1; border-radius: 4px; font-size: 12px; color: #1b263b; background: white; outline: none;">
+							<input type="text" id="bp-only-date" value="${(function(){ const d = dashboardInstance.state.selectedDate || ''; if (!d) return ''; const p = String(d).split(" ")[0].split("-"); if (p.length < 3 || isNaN(Number(p[0])) || isNaN(Number(p[1])) || isNaN(Number(p[2]))) return d; return String(Number(p[2])) + "-" + String(Number(p[1])).padStart(2, "0") + "-" + String(p[0]).slice(-2); })()}" placeholder="Select date (DD-MM-YY)" style="padding: 4px 10px; border: 1px solid #cbd5e1; border-radius: 4px; font-size: 12px; color: #1b263b; background: white; outline: none;">
 							<input type="text" id="bp-only-search" placeholder="Search branch or SOL ID..." style="padding: 5px 12px; border: 1px solid #cbd5e1; border-radius: 4px; font-size: 13px; outline: none; min-width: 200px; background: white; color: #1b263b;">
 							<button type="button" id="bp-only-refetch" style="background: #e2e8f0; color: #475569; border: none; padding: 4px 10px; font-size: 12px; font-weight: 600; border-radius: 4px; cursor: pointer;">⟳ Refetch</button>
 							<div style="display: flex; align-items: center; gap: 6px; margin-left: auto;">
@@ -11003,7 +11003,13 @@ const collapsed = !self.plCollapsed || self.plCollapsed[sch.schedule_number] !==
 					});
 
 					container.off("change", "#bp-only-date").on("change", "#bp-only-date", function () {
-						dashboardInstance.state.selectedDate = $(this).val() || null;
+						const v = ($(this).val() || "").trim();
+						let iso = null;
+						if (/^\d{2}-\d{2}-\d{2}$/.test(v)) {
+							const p = v.split("-");
+							iso = p[2] + "-" + p[1] + "-" + p[0];
+						}
+						dashboardInstance.state.selectedDate = iso || null;
 						loadData();
 					});
 
