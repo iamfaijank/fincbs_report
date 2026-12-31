@@ -10943,7 +10943,7 @@ const collapsed = !self.plCollapsed || self.plCollapsed[sch.schedule_number] !==
 								</div>
 							</div>
 						</div>
-						<div id="bp-only-loading" style="width: 100%; margin-top: 10px; font-family: 'Inter', sans-serif;">Loading...</div>
+						<div id="bp-only-loading" style="width: 100%; margin-top: 10px;">${dashboardInstance.buildMisSkeletonTable("Fetching Book Position data...")}</div>
 						<div id="bp-only-table-container"></div>
 					`);
 
