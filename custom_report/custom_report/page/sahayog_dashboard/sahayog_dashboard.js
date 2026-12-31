@@ -10960,7 +10960,7 @@ const collapsed = !self.plCollapsed || self.plCollapsed[sch.schedule_number] !==
 							{ key: "share_book", label: "Share" }
 						];
 						const fmtVal = (v) => {
-							if (v == null || v === "") return "";
+							if (v == null || v === "") return "-";
 							const n = Number(v);
 							if (isNaN(n)) return String(v);
 							return DRISHTI_EN_IN_FMT_2DP.format(n);
