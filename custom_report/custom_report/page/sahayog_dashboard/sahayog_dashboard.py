@@ -2609,8 +2609,21 @@ def get_book_position_only_data(selected_date=None):
     rows = []
     for sol_id, b in branches_map.items():
         try:
-            # Always show each branch's last available date data.
-            data = get_book_position_details(sol_id)
+            if selected_date:
+                # Use the selected date only if the branch has data for it;
+                # otherwise fall back to the branch's last available date.
+                has_rows = frappe.db.get_list(
+                    "Book Position and Account Details",
+                    filters={"sol_id": sol_id, "date": selected_date},
+                    fields=["name"],
+                    ignore_permissions=True,
+                )
+                if has_rows:
+                    data = get_book_position_details(sol_id, selected_date)
+                else:
+                    data = get_book_position_details(sol_id)
+            else:
+                data = get_book_position_details(sol_id)
         except Exception:
             continue
         if not data:
