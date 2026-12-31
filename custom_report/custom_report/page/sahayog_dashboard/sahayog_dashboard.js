@@ -10924,7 +10924,7 @@ const collapsed = !self.plCollapsed || self.plCollapsed[sch.schedule_number] !==
 			},
 			{
 				id: "book_position_only",
-				name: "BookPositionOnly",
+				name: "Book Position",
 				tableData: [],
 				searchTerm: "",
 				allExpanded: false,
@@ -11084,7 +11084,7 @@ const collapsed = !self.plCollapsed || self.plCollapsed[sch.schedule_number] !==
 			staff_productivity: "Staff Productivity (as per MIS report source)",
 			portfolio_summary: "Portfolio Summary (as per MIS report source)",
 			agent_wise_demand_collection: "Agent  Wise Report / Demand Collection (as per MIS report source)",
-			book_position_only: "Book Position Only (Deposit & Book Position)",
+			book_position_only: "Book Position (Deposit & Book Position)",
 			agent_wise_ss_vs: "SS and VS Report",
 			crm_lead_conversion: "CRM Lead (as per MIS report source)",
 		};
