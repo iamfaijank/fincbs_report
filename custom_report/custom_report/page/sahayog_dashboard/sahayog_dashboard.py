@@ -2609,7 +2609,8 @@ def get_book_position_only_data(selected_date=None):
     rows = []
     for sol_id, b in branches_map.items():
         try:
-            data = get_book_position_details(sol_id, selected_date)
+            # Always show each branch's last available date data.
+            data = get_book_position_details(sol_id)
         except Exception:
             continue
         if not data:
