@@ -11005,6 +11005,7 @@ const collapsed = !self.plCollapsed || self.plCollapsed[sch.schedule_number] !==
 							callback: function (r) {
 								if (r.message) {
 									self.tableData = r.message || [];
+									container.find("#bp-only-loading").hide();
 									renderTable();
 								}
 							}
