@@ -2598,6 +2598,80 @@ def get_ntb_evr_data(selected_date=None):
 
 
 @frappe.whitelist()
+def get_book_position_only_data(selected_date=None):
+    """
+    Book Position Only report data: one row per branch (SOL) with the
+    Deposit & Book Position breakdown (total + account types).
+    """
+    from custom_report.branch_v1 import get_book_position_details
+
+    # Use a single date (the latest available) when none is selected,
+    # so the report shows data for that one date only.
+    if not selected_date:
+        selected_date = frappe.db.get_value(
+            "Book Position and Account Details", {}, "MAX(date)"
+        )
+
+    branches_map = get_sahayog_branches_cached() or {}
+    rows = []
+    for sol_id, b in branches_map.items():
+        try:
+            data = None
+            if selected_date:
+                has_rows = frappe.db.get_list(
+                    "Book Position and Account Details",
+                    filters={"sol_id": sol_id, "date": selected_date},
+                    fields=["name"],
+                    ignore_permissions=True,
+                )
+                if has_rows:
+                    data = get_book_position_details(sol_id, selected_date)
+            else:
+                data = get_book_position_details(sol_id)
+        except Exception:
+            continue
+        if not data:
+            # No data for this branch on the selected date: the table shows "-" (null) for its columns.
+            rows.append({
+                "sol_id": sol_id,
+                "branch": b.get("branch_name") or sol_id,
+                "zone": b.get("zone") or "",
+                "region": b.get("region") or "",
+                "district": b.get("district") or "",
+                "total_book": None,
+                "sa_book": None,
+                "ca_book": None,
+                "tasc_book": None,
+                "fd_book": None,
+                "rd_book": None,
+                "dds_book": None,
+                "smbg_book": None,
+                "dam_book": None,
+                "share_book": None,
+            })
+            continue
+        rows.append({
+            "sol_id": sol_id,
+            "branch": b.get("branch_name") or sol_id,
+            "zone": b.get("zone") or "",
+            "region": b.get("region") or "",
+            "district": b.get("district") or "",
+            "total_book": data.get("total_book") or 0,
+            "sa_book": data.get("sa_book") or 0,
+            "ca_book": data.get("ca_book") or 0,
+            "tasc_book": data.get("tasc_book") or 0,
+            "fd_book": data.get("fd_book") or 0,
+            "rd_book": data.get("rd_book") or 0,
+            "dds_book": data.get("dds_book") or 0,
+            "smbg_book": data.get("smbg_book") or 0,
+            "dam_book": data.get("dam_book") or 0,
+            "share_book": data.get("share_book") or 0,
+        })
+    rows.sort(key=lambda x: (x["zone"], x["region"], x["district"], x["sol_id"]))
+    return rows
+
+
+@frappe.whitelist()
 def get_cust_wise_avg_balance(selected_date=None, limit=500, offset=0, selected_zones=None, search=None):
     from custom_report.db_connection import get_dr_connection
     from frappe.utils import getdate, add_months
