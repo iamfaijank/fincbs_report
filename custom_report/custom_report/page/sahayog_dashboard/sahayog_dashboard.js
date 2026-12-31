@@ -10965,23 +10965,37 @@ const collapsed = !self.plCollapsed || self.plCollapsed[sch.schedule_number] !==
 						container.find("#bp-only-table-container").html(html);
 					};
 
-					frappe.call({
-						method: "custom_report.custom_report.page.sahayog_dashboard.sahayog_dashboard.get_book_position_only_data",
-						args: { selected_date: dashboardInstance.state.selectedDate },
-						callback: function (r) {
-							if (r.message) {
-								self.tableData = r.message || [];
-								renderTable();
+					const loadData = function () {
+						frappe.call({
+							method: "custom_report.custom_report.page.sahayog_dashboard.sahayog_dashboard.get_book_position_only_data",
+							args: { selected_date: dashboardInstance.state.selectedDate },
+							callback: function (r) {
+								if (r.message) {
+									self.tableData = r.message || [];
+									renderTable();
+								}
 							}
-						}
-					});
+						});
+					};
 
 					container.off("input", "#bp-only-search").on("input", "#bp-only-search", function () {
 						self.searchTerm = $(this).val() || "";
 						renderTable();
 					});
+
+					container.off("change", "#bp-only-date").on("change", "#bp-only-date", function () {
+						dashboardInstance.state.selectedDate = $(this).val() || null;
+						loadData();
+					});
+
+					container.off("click", "#bp-only-refetch").on("click", "#bp-only-refetch", function () {
+						loadData();
+					});
+
+					loadData();
 				}
 			}
+
 		];
 
 		this.init();
