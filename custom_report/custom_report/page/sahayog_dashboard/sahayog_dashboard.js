@@ -10990,7 +10990,10 @@ const collapsed = !self.plCollapsed || self.plCollapsed[sch.schedule_number] !==
 							const n = Number(v);
 							if (isNaN(n)) return String(v);
 							if (dashboardInstance.state.formatMode === 'words') return dashboardInstance.formatCurrency(n);
-							return DRISHTI_EN_IN_FMT_2DP.format(n);
+							const hasDecimal = Math.abs(n % 1) > 0;
+							return hasDecimal
+								? Number(n).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+								: DRISHTI_EN_IN_FMT_2DP.format(n);
 						};
 						let html = '<table style="width: 100%; border-collapse: collapse; font-family: \'Inter\', sans-serif; font-size: 13px;">' +
 							'<thead><tr>' + cols.map(c => '<th style="text-align: left; padding: 8px; border: 1px solid #e2e8f0; background: #f8fafc;">' + c.label + '</th>').join('') + '</tr></thead>' +
