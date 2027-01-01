@@ -5,9 +5,15 @@
  "doctype": "DocType",
  "engine": "InnoDB",
  "field_order": [
+  "contest_file",
   "section_break_fty1"
  ],
  "fields": [
+  {
+   "fieldname": "contest_file",
+   "fieldtype": "Attach",
+   "label": "Contest File"
+  },
   {
    "fieldname": "section_break_fty1",
    "fieldtype": "Section Break"
