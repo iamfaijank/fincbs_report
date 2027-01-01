@@ -2999,346 +2999,163 @@ def clean_zone_region(value, prefix):
         return normalized
 
 
-def execute_product_wise_bulk_insert(records: list, chunk_size: int = 5000) -> None:
+def execute_product_wise_bulk_insert(records: list, chunk_size: int = 10000) -> None:
     """
     Direct DB-to-DB bulk INSERT into tabProduct Wise Report table without ORM overhead.
-    Executes chunked raw SQL INSERT queries for maximum performance.
+    Uses raw cursor, prebuilt multi-row SQL, and disabled unique/FK checks on MariaDB.
     """
     if not records:
         return
 
     db_type = getattr(frappe.db, "db_type", "mariadb")
     row_placeholder = "(%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)"
+    cursor = getattr(frappe.db, "_cursor", None)
 
-    for i in range(0, len(records), chunk_size):
-        chunk = records[i : i + chunk_size]
-        placeholders = ", ".join([row_placeholder] * len(chunk))
-        flattened_params = [val for row in chunk for val in row]
-
+    def _build_sql(n_rows: int) -> str:
+        placeholders = ", ".join([row_placeholder] * n_rows)
         if db_type == "mariadb":
-            sql = f"""
-            INSERT IGNORE INTO `tabProduct Wise Report` (
-                `name`, `creation`, `modified`, `modified_by`, `owner`, `docstatus`, `idx`,
-                `zone`, `region`, `product`, `amount`, `date`, `sol_id`, `scheme_code`
-            ) VALUES {placeholders};
-            """
+            return (
+                "INSERT INTO `tabProduct Wise Report` ("
+                "`name`, `creation`, `modified`, `modified_by`, `owner`, `docstatus`, `idx`, "
+                "`zone`, `region`, `product`, `amount`, `date`, `sol_id`, `scheme_code`"
+                f") VALUES {placeholders}"
+            )
+        return (
+            'INSERT INTO "tabProduct Wise Report" ('
+            '"name", "creation", "modified", "modified_by", "owner", "docstatus", "idx", '
+            '"zone", "region", "product", "amount", "date", "sol_id", "scheme_code"'
+            f") VALUES {placeholders} ON CONFLICT DO NOTHING"
+        )
+
+    def _exec(sql: str, params=None) -> None:
+        if cursor is not None:
+            cursor.execute(sql, params)
         else:
-            sql = f"""
-            INSERT INTO "tabProduct Wise Report" (
-                "name", "creation", "modified", "modified_by", "owner", "docstatus", "idx",
-                "zone", "region", "product", "amount", "date", "sol_id", "scheme_code"
-            ) VALUES {placeholders} ON CONFLICT DO NOTHING;
-            """
-        frappe.db.sql(sql, flattened_params)
+            frappe.db.sql(sql, params)
+
+    full_sql = _build_sql(chunk_size) if len(records) >= chunk_size else None
+
+    if db_type == "mariadb":
+        _exec("SET unique_checks = 0, foreign_key_checks = 0")
+    try:
+        for i in range(0, len(records), chunk_size):
+            chunk = records[i : i + chunk_size]
+            n_rows = len(chunk)
+            sql = full_sql if n_rows == chunk_size else _build_sql(n_rows)
+            flattened_params = [val for row in chunk for val in row]
+            _exec(sql, flattened_params)
+    finally:
+        if db_type == "mariadb":
+            try:
+                _exec("SET unique_checks = 1, foreign_key_checks = 1")
+            except Exception:
+                pass
 
 
-@frappe.whitelist()
-def get_product_wise_casa(selected_date=None):
-    from custom_report.db_connection import get_dr_connection
-    from frappe.utils import getdate
-    import datetime
+def _bankers_round_sql(expr: str) -> str:
+    """SQL expression applying round-half-to-even (Banker's rounding) to a numeric expression."""
+    return (
+        f"CASE WHEN {expr} - FLOOR({expr}) = 0.5 "
+        f"THEN CASE WHEN MOD(FLOOR({expr})::bigint, 2) = 0 THEN FLOOR({expr}) ELSE FLOOR({expr}) + 1 END "
+        f"ELSE ROUND({expr}, 0) END"
+    )
 
-    # Validate that selected_date is not today or in the future
-    if not selected_date:
-        selected_date = str(datetime.date.today() - datetime.timedelta(days=1))
-    
-    dt = getdate(selected_date)
-    today = datetime.date.today()
-    if dt >= today:
-        frappe.throw("Today's date and future dates cannot be selected. Please select a past date.")
 
-    # Calculate dynamic dates
-    report_start = dt.replace(day=1)
-    report_start_str = report_start.strftime("%Y-%m-%d")
-    report_end = dt
-    report_end_str = report_end.strftime("%Y-%m-%d")
-    
-    # Last month dates:
-    prev_month_end = dt.replace(day=1) - datetime.timedelta(days=1)
-    prev_month_start = prev_month_end.replace(day=1)
-    
-    opening_start_str = prev_month_start.strftime("%Y-%m-%d")
-    opening_end_str = prev_month_end.strftime("%Y-%m-%d")
-    ref_date = report_end_str
-    
-    # Financial year start (April 1st)
-    if dt.month >= 4:
-        fy_start_year = dt.year
-    else:
-        fy_start_year = dt.year - 1
-    fy_april = f"{fy_start_year}-04-01"
+def _build_casa_sync_query(
+    report_start_str: str,
+    report_end_str: str,
+    opening_start_str: str,
+    opening_end_str: str,
+    total_closing_days: int,
+    total_opening_days: int,
+) -> str:
+    """
+    Single-pass PostgreSQL query returning account-level incremental MAB.
+    Scans tbaadm.gam + tbaadm.eab once over [opening_start, report_end], drops unused joins,
+    and applies exact per-account Banker's rounding and SOL/GL transfer override.
+    """
+    closing_days = (
+        f"EXTRACT(DAY FROM (LEAST(CASE WHEN eab.end_eod_date = DATE '2099-12-31' THEN DATE '{report_end_str}' "
+        f"ELSE eab.end_eod_date END, DATE '{report_end_str}') "
+        f"- GREATEST(eab.eod_date, DATE '{report_start_str}'))) + 1"
+    )
+    opening_days = (
+        f"EXTRACT(DAY FROM (LEAST(CASE WHEN eab.end_eod_date = DATE '2099-12-31' THEN DATE '{opening_end_str}' "
+        f"ELSE eab.end_eod_date END, DATE '{opening_end_str}') "
+        f"- GREATEST(eab.eod_date, DATE '{opening_start_str}'))) + 1"
+    )
+    closing_cond = (
+        f"eab.eod_date <= DATE '{report_end_str}' "
+        f"AND eab.end_eod_date >= DATE '{report_start_str}' "
+        f"AND (gam.acct_cls_date IS NULL "
+        f"OR (gam.acct_cls_date >= DATE '{report_start_str}' AND gam.acct_cls_date < CURRENT_DATE))"
+    )
+    opening_cond = (
+        f"eab.eod_date <= DATE '{opening_end_str}' "
+        f"AND eab.end_eod_date >= DATE '{opening_start_str}' "
+        f"AND (gam.acct_cls_date IS NULL OR gam.acct_cls_date >= DATE '{opening_start_str}')"
+    )
+    closing_mab_sql = _bankers_round_sql("aw.closing_raw_avg")
+    opening_mab_sql = _bankers_round_sql("aw.opening_raw_avg")
 
-    report_start_str = str(report_start)
-    report_end_str = str(report_end)
-    opening_start_str = str(prev_month_start)
-    opening_end_str = str(prev_month_end)
-    fy_april_str = f"{fy_start_year}-04-01"
-
-    print(f"CASA Sync - Selected Date: {selected_date}", flush=True)
-    print(f"CASA Sync - Report Month Start Date: {report_start_str}", flush=True)
-    print(f"CASA Sync - Report Month End Date: {report_end_str}", flush=True)
-    print(f"CASA Sync - Last Month Start Date: {opening_start_str}", flush=True)
-    print(f"CASA Sync - Last Month End Date: {opening_end_str}", flush=True)
-    print(f"CASA Sync - Financial Year Start: {fy_april_str}", flush=True)
-
-    query = f'''
-WITH excluded_accts AS (
-    SELECT column_value AS account_number
-    FROM (VALUES
-        ('100110020002993'),
-        ('100110020101562'),
-        ('100111020003840'),
-        ('100144590010496'),
-        ('110544207002485')
-    ) t(column_value)
-),
-/* ===================== OPENING (PREVIOUS) MONTH DATE RANGE ===================== */
-opening_period AS (
-    SELECT
-        DATE '{opening_start_str}' AS opening_start_date,  ---LAST MONTH START DATE 
-        DATE '{opening_end_str}' AS opening_end_date     ---LAST MONTH END DATE
-),
-/* ===================== ACCOUNTS WITH SOL/GL TRANSFER IN CURRENT PERIOD ===================== */
-sol_gl_transferred_accts AS (
+    return f"""
+WITH sol_gl_transferred_accts AS (
     SELECT DISTINCT acid
     FROM tbaadm.htd
     WHERE (tran_particular ILIKE '%Ac xfr from Sol%'
            OR tran_particular ILIKE '%Ac xfr from gl%')
-      AND tran_date >= DATE '{report_start_str}'   ---REPORT MONTH START DATE
-      AND tran_date <= DATE '{report_end_str}'   ---REPORT MONTH END DATE
+      AND tran_date >= DATE '{report_start_str}'
+      AND tran_date <= DATE '{report_end_str}'
 ),
-/* ===================== CLOSING (CURRENT) PERIOD ===================== */
-balance_duration AS (
+acct_weighted AS (
     SELECT
         gam.acid,
-        gam.foracid,
         gam.sol_id,
-        s.sol_desc,
         gam.schm_code,
-        gam.acct_name,
-        gam.cif_id,
-        gam.acct_opn_date,
-        gam.acct_cls_flg,
-        gam.acct_cls_date,
-        a.relationshipopeningdate AS CIF_ID_Opening_Date,
-        eab.tran_date_bal AS balance,
-        eab.tran_date_bal,
-        eab.eod_date,
-        gam.clr_bal_amt,
-        EXTRACT(
-            DAY FROM (
-                LEAST(
-                    CASE
-                        WHEN eab.end_eod_date = DATE '2099-12-31'
-                            THEN DATE '{report_end_str}'   ---REPORT MONTH END DATE
-                        ELSE eab.end_eod_date
-                    END,
-                    DATE '{report_end_str}'   ---REPORT MONTH END DATE
-                )
-                -
-                GREATEST(eab.eod_date, DATE '{report_start_str}')   ---REPORT MONTH START DATE
-            )
-        ) + 1 AS active_days
-    FROM
-        tbaadm.gam gam
-    INNER JOIN
-        tbaadm.eab eab ON gam.acid = eab.acid
-    INNER JOIN
-        tbaadm.sol s ON s.sol_id = gam.sol_id
-    LEFT JOIN
-        crmuser.accounts a ON a.orgkey = gam.cif_id
-    WHERE
-        gam.schm_code IN ('1002','1102','1103','1104','1011')
-        AND NOT EXISTS (
-            SELECT 1 FROM excluded_accts x
-            WHERE x.account_number = gam.foracid
-        )
-        AND eab.eod_date <= DATE '{report_end_str}'   ---REPORT MONTH END DATE
-        AND (
-            CASE
-                WHEN eab.end_eod_date = DATE '2099-12-31'  ---FIXED DATE NO CHANGE
-                    THEN DATE '{report_end_str}'  ---REPORT MONTH END DATE
-                ELSE eab.end_eod_date
-            END
-        ) >= DATE '{report_start_str}'   ---REPORT MONTH START DATE
-        AND (
-            gam.acct_cls_date IS NULL
-            OR (
-                gam.acct_cls_date >= DATE '{report_start_str}'   ---REPORT MONTH START DATE
-                AND gam.acct_cls_date < CURRENT_DATE
-            )
-        )
-),
-weighted_balances AS (
-    SELECT
-        bd.*,
-        t.deposit_amount,
-        (bd.balance * bd.active_days) AS weighted_balance
-    FROM balance_duration bd
-    LEFT JOIN tbaadm.tam t ON bd.acid = t.acid
-),
-/* ===================== CLOSING MAB — RAW SUM PER FORACID ===================== */
-closing_calc_raw AS (
-    SELECT
-        wb.foracid,
-        SUM(wb.weighted_balance) AS total_weighted_balance,
-        ((DATE '{report_end_str}' - DATE '{report_start_str}') + 1) AS total_days,    ---REPORT MONTH START & END DATE
-        SUM(wb.weighted_balance)::numeric
-            / NULLIF(((DATE '{report_end_str}' - DATE '{report_start_str}') + 1), 0) AS raw_avg   ---REPORT MONTH START & END DATE
-    FROM weighted_balances wb
-    GROUP BY wb.foracid
-),
-/* ===================== CLOSING MAB — BANKER'S ROUNDING APPLIED ===================== */
-closing_calc AS (
-    SELECT
-        foracid,
-        total_weighted_balance,
-        total_days,
-        CASE
-            WHEN raw_avg - FLOOR(raw_avg) = 0.5 THEN
-                CASE
-                    WHEN MOD(FLOOR(raw_avg)::bigint, 2) = 0 THEN FLOOR(raw_avg)
-                    ELSE FLOOR(raw_avg) + 1
-                END
-            ELSE ROUND(raw_avg, 0)
-        END AS closing_mab
-    FROM closing_calc_raw
-),
-/* ===================== OPENING MONTH MAB ===================== */
-opening_balance_duration AS (
-    SELECT
-        gam.foracid,
-        eab.tran_date_bal,
-        EXTRACT(
-            DAY FROM (
-                LEAST(
-                    CASE
-                        WHEN eab.end_eod_date = DATE '2099-12-31' ---FIXED DATE NO CHANGE
-                            THEN op.opening_end_date
-                        ELSE eab.end_eod_date
-                    END,
-                    op.opening_end_date
-                )
-                -
-                GREATEST(eab.eod_date, op.opening_start_date)
-            )
-        ) + 1 AS active_days
+        MAX(CASE WHEN {closing_cond} THEN 1 ELSE 0 END) AS has_closing,
+        SUM(CASE WHEN {closing_cond} THEN eab.tran_date_bal * ({closing_days}) ELSE 0 END)::numeric
+            / NULLIF({total_closing_days}, 0) AS closing_raw_avg,
+        SUM(CASE WHEN {opening_cond} THEN eab.tran_date_bal * ({opening_days}) ELSE 0 END)::numeric
+            / NULLIF({total_opening_days}, 0) AS opening_raw_avg
     FROM tbaadm.gam gam
-    JOIN tbaadm.eab eab ON gam.acid = eab.acid
-    CROSS JOIN opening_period op
-    WHERE
-        gam.schm_code IN ('1002','1102','1103','1104','1011')
-        AND NOT EXISTS (
-            SELECT 1 FROM excluded_accts x
-            WHERE x.account_number = gam.foracid
-        )
-        AND eab.eod_date <= op.opening_end_date
-        AND (
-            CASE
-                WHEN eab.end_eod_date = DATE '2099-12-31'  ---FIXED DATE NO CHANGE
-                    THEN op.opening_end_date
-                ELSE eab.end_eod_date
-            END
-        ) >= op.opening_start_date
-        AND (
-            gam.acct_cls_date IS NULL
-            OR gam.acct_cls_date >= op.opening_start_date
-        )
-),
-/* ===================== OPENING MAB — RAW SUM PER FORACID ===================== */
-opening_calc_raw AS (
-    SELECT
-        ob.foracid,
-        SUM(ob.tran_date_bal * ob.active_days)::numeric
-            / NULLIF((SELECT (opening_end_date - opening_start_date) + 1 FROM opening_period), 0) AS raw_avg
-    FROM opening_balance_duration ob
-    GROUP BY ob.foracid
-),
-/* ===================== OPENING MAB — BANKER'S ROUNDING APPLIED ===================== */
-opening_mab_calc AS (
-    SELECT
-        foracid,
-        CASE
-            WHEN raw_avg - FLOOR(raw_avg) = 0.5 THEN
-                CASE
-                    WHEN MOD(FLOOR(raw_avg)::bigint, 2) = 0 THEN FLOOR(raw_avg)
-                    ELSE FLOOR(raw_avg) + 1
-                END
-            ELSE ROUND(raw_avg, 0)
-        END AS opening_mab
-    FROM opening_calc_raw
+    INNER JOIN tbaadm.eab eab ON gam.acid = eab.acid
+    WHERE gam.schm_code IN ('1002','1102','1103','1104','1011')
+      AND gam.foracid NOT IN (
+          '100110020002993',
+          '100110020101562',
+          '100111020003840',
+          '100144590010496',
+          '110544207002485'
+      )
+      AND eab.eod_date <= DATE '{report_end_str}'
+      AND eab.end_eod_date >= DATE '{opening_start_str}'
+      AND (gam.acct_cls_date IS NULL OR gam.acct_cls_date >= DATE '{opening_start_str}')
+    GROUP BY gam.acid, gam.sol_id, gam.schm_code
 )
-/* ===================== FINAL OUTPUT ===================== */
 SELECT
-    wb.foracid,
-    wb.sol_id,
-    wb.sol_desc,
-    wb.schm_code,
-    wb.acct_name,
-    wb.cif_id,
-    wb.acct_opn_date,
-    wb.acct_cls_flg,
-    wb.acct_cls_date,
-    wb.CIF_ID_Opening_Date,
-    CASE
-        WHEN wb.CIF_ID_Opening_Date IS NULL THEN 'NTB'
-        WHEN wb.CIF_ID_Opening_Date < DATE '{fy_april_str}'   ---YE EVERY FINACIAL YEAR ME CHANGE HOGI NEXT YEAR '2027-04-01' HO JAYEGI
-        THEN 'EVR'
-        ELSE 'NTB'
-    END AS cif_status,
-    (ARRAY_AGG(wb.tran_date_bal ORDER BY wb.eod_date DESC))[1] AS tran_date_bal,
-    wb.clr_bal_amt,
-    wb.deposit_amount,
-    cc.total_weighted_balance,
-    cc.total_days,
-    cc.closing_mab AS average_balance,
-    cc.closing_mab,
-    -- opening_mab: force 0 for SOL/GL transferred accounts, else banker's-rounded value
-    CASE
-        WHEN sgt.acid IS NOT NULL THEN 0
-        ELSE COALESCE(om.opening_mab, 0)
-    END AS opening_mab,
-    cc.closing_mab - CASE
-                          WHEN sgt.acid IS NOT NULL THEN 0
-                          ELSE COALESCE(om.opening_mab, 0)
-                      END AS inc_mab,
-    CASE
-        WHEN wb.schm_code = '1102' AND cc.closing_mab >= 2000 THEN 'MAB'
-        WHEN wb.schm_code IN ('1002','1011') AND cc.closing_mab >= 1000 THEN 'MAB'
-        WHEN wb.schm_code IN ('1103','1104') AND cc.closing_mab >= 4000 THEN 'MAB'
-        WHEN DATE_TRUNC('month', wb.acct_opn_date) = DATE_TRUNC('month', DATE '{report_start_str}')
-             AND (
-                    (wb.schm_code = '1102' AND wb.clr_bal_amt >= 2000)
-                 OR (wb.schm_code IN ('1002','1011') AND wb.clr_bal_amt >= 1000)
-                 OR (wb.schm_code IN ('1103','1104') AND wb.clr_bal_amt >= 4000)
-                 )
-            THEN 'MAB'
-        ELSE 'NMAB'
-    END AS STATUS,
-    CASE WHEN sgt.acid IS NOT NULL THEN 'Y' ELSE 'N' END AS sol_gl_transferred_flag,
-    dsamap.rm_id,
-    get.emp_name,
+    aw.sol_id,
+    aw.schm_code,
+    ({closing_mab_sql}) - CASE WHEN sgt.acid IS NOT NULL THEN 0 ELSE ({opening_mab_sql}) END AS inc_mab,
     s.division_name,
     s.region_name,
     s.circle_office_name
-FROM
-    weighted_balances wb
-INNER JOIN closing_calc cc ON cc.foracid = wb.foracid
-LEFT JOIN custom.dsamap dsamap ON dsamap.account_number = wb.foracid
-LEFT JOIN tbaadm.get get ON dsamap.rm_id = get.emp_id
-INNER JOIN tbaadm.sol s ON s.sol_id = wb.sol_id
-LEFT JOIN opening_mab_calc om ON om.foracid = wb.foracid
-LEFT JOIN sol_gl_transferred_accts sgt ON sgt.acid = wb.acid
-GROUP BY
-    wb.foracid, wb.sol_id, wb.sol_desc, wb.schm_code, wb.acct_name, wb.cif_id,
-    wb.acct_opn_date, wb.acct_cls_flg, wb.acct_cls_date, wb.CIF_ID_Opening_Date,
-    wb.clr_bal_amt, wb.deposit_amount, cc.total_weighted_balance, cc.total_days, cc.closing_mab,
-    dsamap.rm_id, get.emp_id, get.emp_name,
-    s.division_name, s.region_name, s.circle_office_name, om.opening_mab, sgt.acid;'''
+FROM acct_weighted aw
+INNER JOIN tbaadm.sol s ON s.sol_id = aw.sol_id
+LEFT JOIN sol_gl_transferred_accts sgt ON sgt.acid = aw.acid
+WHERE aw.has_closing = 1;
+"""
 
+
+def _fetch_dr_rows_with_retry(query: str, log_title: str, max_retries: int = 5) -> list:
+    """Execute a read query on Finacle DR DB with in-memory sort tuning and transient-error retries."""
     import time
-    max_retries = 5
-    rows = []
+    from custom_report.db_connection import get_dr_connection
+
+    retryable_terms = (
+        "conflict with recovery", "canceling statement", "querycanceled",
+        "serializationfailure", "55006", "40001",
+        "connection", "timeout", "broken pipe", "server closed", "eof",
+    )
 
     for attempt in range(max_retries):
         conn = None
@@ -3348,91 +3165,135 @@ GROUP BY
                 frappe.throw("Failed to connect to DR database. Please check your Finacle DR DB credentials.")
 
             with conn.cursor() as cursor:
-                try:
-                    cursor.execute("SET statement_timeout = 0;")
-                except Exception:
-                    pass
+                for tuning_sql in ("SET statement_timeout = 0;", "SET work_mem = '128MB';"):
+                    try:
+                        cursor.execute(tuning_sql)
+                    except Exception:
+                        pass
                 cursor.execute(query)
-                rows = cursor.fetchall()
-            break # Success, exit retry loop
+                return cursor.fetchall()
         except Exception as e:
             err_str = str(e).lower()
-            is_recovery_conflict = any(term in err_str for term in [
-                "conflict with recovery", "canceling statement", "querycanceled",
-                "serializationfailure", "55006", "40001"
-            ])
-            if is_recovery_conflict and attempt < max_retries - 1:
-                retry_delay = (attempt + 1) * 15
-                frappe.log_error(f"DR DB CASA Query Conflict (Attempt {attempt + 1}/{max_retries}). Retrying in {retry_delay}s...", "Product Wise CASA Retry")
+            is_retryable = any(term in err_str for term in retryable_terms)
+            if is_retryable and attempt < max_retries - 1:
+                retry_delay = (attempt + 1) * 10
+                frappe.log_error(
+                    f"DR DB Query Retry (Attempt {attempt + 1}/{max_retries}). Retrying in {retry_delay}s... Error: {e}",
+                    f"{log_title} Retry",
+                )
                 time.sleep(retry_delay)
             else:
-                frappe.log_error(message=frappe.get_traceback(), title="Product Wise CASA Sync Failed")
-                raise e
+                frappe.log_error(message=frappe.get_traceback(), title=f"{log_title} Failed")
+                raise
         finally:
             if conn:
                 try:
                     conn.close()
                 except Exception:
                     pass
+    return []
+
+
+@frappe.whitelist()
+def get_product_wise_casa(selected_date=None):
+    import datetime
+    import time
+    from frappe.utils import getdate, now_datetime
+
+    if not selected_date:
+        selected_date = str(datetime.date.today() - datetime.timedelta(days=1))
+
+    dt = getdate(selected_date)
+    if dt >= datetime.date.today():
+        frappe.throw("Today's date and future dates cannot be selected. Please select a past date.")
+
+    report_start = dt.replace(day=1)
+    prev_month_end = report_start - datetime.timedelta(days=1)
+    prev_month_start = prev_month_end.replace(day=1)
+
+    report_start_str = str(report_start)
+    report_end_str = str(dt)
+    opening_start_str = str(prev_month_start)
+    opening_end_str = str(prev_month_end)
+    total_closing_days = (dt - report_start).days + 1
+    total_opening_days = (prev_month_end - prev_month_start).days + 1
+
+    print(
+        f"CASA Sync - Date: {report_end_str} | Current: {report_start_str}..{report_end_str} "
+        f"| Prev: {opening_start_str}..{opening_end_str}",
+        flush=True,
+    )
+
+    query = _build_casa_sync_query(
+        report_start_str=report_start_str,
+        report_end_str=report_end_str,
+        opening_start_str=opening_start_str,
+        opening_end_str=opening_end_str,
+        total_closing_days=total_closing_days,
+        total_opening_days=total_opening_days,
+    )
+
+    t_start = time.time()
+    rows = _fetch_dr_rows_with_retry(query, log_title="Product Wise CASA Sync")
+    fetch_elapsed = time.time() - t_start
+    print(f"CASA Sync - Fetched {len(rows)} rows from DR DB in {fetch_elapsed:.2f}s", flush=True)
 
     try:
-        print(f"CASA Sync - Total rows fetched from DB: {len(rows)}", flush=True)
-        
-        from frappe.utils import now_datetime
-
-        processed_date = dt.strftime("%Y-%m-%d")
         now_time = now_datetime()
-        bulk_data = []
-        
-        # Pre-fetch product group_name mappings from DB to emulate Fetch From
         product_map = get_product_group_map_cached()
+        zone_cache = {}
+        region_cache = {}
+        bulk_data = []
+        name_prefix = frappe.generate_hash(length=9)
 
-        for row in rows:
-            sol_id = str(row[1]).strip()
-            schm_code = str(row[3]).strip()
-            inc_mab = float(row[19] or 0)
-            
-            final_zone = clean_zone_region(row[26] or row[24], "ZONE")
-            final_region = clean_zone_region(row[25], "REGION")
-            
-            product_group = product_map.get(schm_code)
-            
-            name = frappe.generate_hash(length=16)
+        for idx, row in enumerate(rows):
+            sol_id = str(row[0]).strip()
+            schm_code = str(row[1]).strip()
+            raw_zone = row[5] or row[3]
+            raw_region = row[4]
+
+            if raw_zone not in zone_cache:
+                zone_cache[raw_zone] = clean_zone_region(raw_zone, "ZONE")
+            if raw_region not in region_cache:
+                region_cache[raw_region] = clean_zone_region(raw_region, "REGION")
+
             bulk_data.append((
-                name,
+                f"{name_prefix}{idx:07d}",
                 now_time,
                 now_time,
                 "Administrator",
                 "Administrator",
                 0,
                 0,
-                final_zone,
-                final_region,
-                product_group or "CASA",
-                inc_mab,
-                processed_date,
+                zone_cache[raw_zone],
+                region_cache[raw_region],
+                product_map.get(schm_code) or "CASA",
+                float(row[2] or 0),
+                report_end_str,
                 sol_id,
-                schm_code
+                schm_code,
             ))
 
-        # Deleting old records for this date and CASA products to prevent duplicates
+        t_insert = time.time()
         casa_products = list({"CASA"} | {r[9] for r in bulk_data})
         frappe.db.delete("Product Wise Report", {
-            "date": processed_date,
-            "product": ["in", casa_products]
+            "date": report_end_str,
+            "product": ["in", casa_products],
         })
-
-        print(f"CASA Sync - Starting direct bulk insertion of {len(bulk_data)} records into Product Wise Report...", flush=True)
-        execute_product_wise_bulk_insert(bulk_data, chunk_size=5000)
+        execute_product_wise_bulk_insert(bulk_data, chunk_size=10000)
         frappe.db.commit()
         clear_all_sahayog_dashboard_cache()
-        
-        print(f"CASA Sync - Successfully synced and committed {len(bulk_data)} records.", flush=True)
+
+        print(
+            f"CASA Sync - Inserted {len(bulk_data)} records in {time.time() - t_insert:.2f}s "
+            f"(Total: {time.time() - t_start:.2f}s).",
+            flush=True,
+        )
         return len(bulk_data)
-        
-    except Exception as e:
+    except Exception:
+        frappe.db.rollback()
         frappe.log_error(message=frappe.get_traceback(), title="Product Wise CASA Sync Failed")
-        raise e
+        raise
 
 
 
