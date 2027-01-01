@@ -10931,7 +10931,7 @@ const collapsed = !self.plCollapsed || self.plCollapsed[sch.schedule_number] !==
 				allExpanded: false,
 				render: function (container, dashboardInstance, seq) {
 					const self = this;
-					const bpSkeletonCols = ["Branch / SOL", "Total Book", "SA", "CA", "TASC", "FD", "RD", "DDS", "SMBG", "DAM", "Share"];
+					const bpSkeletonCols = ["Branch / SOL", "Zone", "Region", "SA", "CA", "FD", "RD", "DDS", "SMBG", "DAM", "Share", "TASC", "Total Book"];
 					const bpSkeletonRows = [1, 2, 3].map(function (i) {
 						let cells = "";
 						for (let c = 0; c < bpSkeletonCols.length; c++) {
@@ -10958,8 +10958,8 @@ const collapsed = !self.plCollapsed || self.plCollapsed[sch.schedule_number] !==
 							<div style="display: flex; align-items: center; gap: 6px; margin-left: auto;">
 								<span style="font-weight: bold; color: #0d1b2a; font-size: 13px; white-space: nowrap;">Format:</span>
 								<div class="btn-group mis-format-toggle" role="group">
-									<button type="button" class="btn btn-sm mis-format-btn ${dashboardInstance.state.formatMode === 'number' ? 'active' : ''}" data-format="number" style="background: ${dashboardInstance.state.formatMode === 'number' ? '#417d81' : '#e2e8f0'}; color: ${dashboardInstance.state.formatMode === 'number' ? 'white' : '#475569'}; border: none; padding: 4px 10px; font-size: 12px; font-weight: 600; border-radius: 4px 0 0 4px; cursor: pointer;">Numbers</button>
-									<button type="button" class="btn btn-sm mis-format-btn ${dashboardInstance.state.formatMode === 'words' ? 'active' : ''}" data-format="words" style="background: ${dashboardInstance.state.formatMode === 'words' ? '#417d81' : '#e2e8f0'}; color: ${dashboardInstance.state.formatMode === 'words' ? 'white' : '#475569'}; border: none; padding: 4px 10px; font-size: 12px; font-weight: 600; border-radius: 0 4px 4px 0; cursor: pointer;">Words</button>
+									<button type="button" class="btn btn-sm mis-format-btn ${dashboardInstance.state.formatMode === 'words' ? 'active' : ''}" data-format="words" style="background: ${dashboardInstance.state.formatMode === 'words' ? '#417d81' : '#e2e8f0'}; color: ${dashboardInstance.state.formatMode === 'words' ? 'white' : '#475569'}; border: none; padding: 4px 10px; font-size: 12px; font-weight: 600; border-radius: 4px 0 0 4px; cursor: pointer;">Words</button>
+									<button type="button" class="btn btn-sm mis-format-btn ${dashboardInstance.state.formatMode === 'number' ? 'active' : ''}" data-format="number" style="background: ${dashboardInstance.state.formatMode === 'number' ? '#417d81' : '#e2e8f0'}; color: ${dashboardInstance.state.formatMode === 'number' ? 'white' : '#475569'}; border: none; padding: 4px 10px; font-size: 12px; font-weight: 600; border-radius: 0 4px 4px 0; cursor: pointer;">Numbers</button>
 								</div>
 							</div>
 						</div>
@@ -10975,6 +10975,8 @@ const collapsed = !self.plCollapsed || self.plCollapsed[sch.schedule_number] !==
 						}
 						const cols = [
 							{ key: "branch", label: "Branch / SOL" },
+							{ key: "zone", label: "Zone" },
+							{ key: "region", label: "Region" },
 							{ key: "sa_book", label: "SA" },
 							{ key: "ca_book", label: "CA" },
 							{ key: "fd_book", label: "FD" },
@@ -10991,7 +10993,10 @@ const collapsed = !self.plCollapsed || self.plCollapsed[sch.schedule_number] !==
 							const n = Number(v);
 							if (isNaN(n)) return String(v);
 							if (dashboardInstance.state.formatMode === 'words') return dashboardInstance.formatCurrency(n);
-							return DRISHTI_EN_IN_FMT_2DP.format(n);
+							const hasDecimal = Math.abs(n % 1) > 0;
+							return hasDecimal
+								? Number(n).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+								: DRISHTI_EN_IN_FMT_2DP.format(n);
 						};
 						let html = '<table style="width: 100%; border-collapse: collapse; font-family: \'Inter\', sans-serif; font-size: 13px;">' +
 							'<thead><tr>' + cols.map(c => '<th style="text-align: left; padding: 8px; border: 1px solid #e2e8f0; background: #f8fafc;">' + c.label + '</th>').join('') + '</tr></thead>' +
