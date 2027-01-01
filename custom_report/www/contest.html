@@ -1128,12 +1128,13 @@
                 </div>
                 <div style="margin-bottom:14px;">
                   <label style="display:block; font-size:12px; font-weight:600; color:var(--ink-gray-6); margin-bottom:6px;">Selected File</label>
-                  <div id="importSelectedFileName" style="padding:8px 10px; border:1px solid var(--outline-gray-2); border-radius:8px; background:var(--surface-gray-1); color:var(--ink-gray-8); font-size:13px; min-height:36px;">No file selected</div>
+                  <button type="button" id="importSelectBtn" style="width:100%; text-align:left; padding:8px 10px; border:1px solid var(--outline-gray-2); border-radius:8px; background:var(--surface-gray-1); color:var(--ink-gray-8); font-size:13px; min-height:36px; cursor:pointer;">
+                    <span id="importSelectedFileName">No file selected</span>
+                  </button>
                 </div>
                 <div id="importSaveStatus" style="display:none; margin-bottom:12px; font-size:12px; color:var(--ink-gray-6);"></div>
                 <div style="display:flex; justify-content:flex-end; gap:8px;">
                   <button type="button" class="btn" id="importModalCancel">Cancel</button>
-                  <button type="button" class="btn" id="importSelectBtn">Select File</button>
                   <button type="button" class="btn btn-primary" id="importSaveBtn" disabled>Save Record</button>
                 </div>
               </div>
