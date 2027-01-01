@@ -10930,7 +10930,7 @@ const collapsed = !self.plCollapsed || self.plCollapsed[sch.schedule_number] !==
 				allExpanded: false,
 				render: function (container, dashboardInstance, seq) {
 					const self = this;
-					const bpSkeletonCols = ["Branch / SOL", "Total Book", "SA", "CA", "TASC", "FD", "RD", "DDS", "SMBG", "DAM", "Share"];
+					const bpSkeletonCols = ["Branch / SOL", "Zone", "Region", "SA", "CA", "FD", "RD", "DDS", "SMBG", "DAM", "Share", "TASC", "Total Book"];
 					const bpSkeletonRows = [1, 2, 3].map(function (i) {
 						let cells = "";
 						for (let c = 0; c < bpSkeletonCols.length; c++) {
@@ -10974,6 +10974,8 @@ const collapsed = !self.plCollapsed || self.plCollapsed[sch.schedule_number] !==
 						}
 						const cols = [
 							{ key: "branch", label: "Branch / SOL" },
+							{ key: "zone", label: "Zone" },
+							{ key: "region", label: "Region" },
 							{ key: "sa_book", label: "SA" },
 							{ key: "ca_book", label: "CA" },
 							{ key: "fd_book", label: "FD" },
