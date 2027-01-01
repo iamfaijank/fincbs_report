@@ -10990,7 +10990,7 @@ const collapsed = !self.plCollapsed || self.plCollapsed[sch.schedule_number] !==
 							if (v == null || v === "") return "-";
 							const n = Number(v);
 							if (isNaN(n)) return String(v);
-							if (dashboardInstance.state.formatMode === 'words' && Math.abs(n) < 1000) return dashboardInstance.spellCardValue(n);
+							if (dashboardInstance.state.formatMode === 'words') return dashboardInstance.formatCurrency(n);
 							return DRISHTI_EN_IN_FMT_2DP.format(n);
 						};
 						let html = '<table style="width: 100%; border-collapse: collapse; font-family: \'Inter\', sans-serif; font-size: 13px;">' +
@@ -11019,7 +11019,14 @@ const collapsed = !self.plCollapsed || self.plCollapsed[sch.schedule_number] !==
 					});
 
 					container.off("click", ".mis-format-btn").on("click", ".mis-format-btn", function () {
-						dashboardInstance.state.formatMode = $(this).data("format");
+						const format = $(this).data("format");
+						dashboardInstance.state.formatMode = format;
+						container.find(".mis-format-btn").each(function () {
+							const btn = $(this);
+							const isActive = btn.data("format") === format;
+							btn.css("background", isActive ? "#417d81" : "#e2e8f0");
+							btn.css("color", isActive ? "white" : "#475569");
+						});
 						renderTable();
 					});
 
