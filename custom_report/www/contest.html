@@ -1116,6 +1116,22 @@
                 Export CSV
               </button>
             </div>
+            <div id="importModal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.35); z-index:1000; align-items:center; justify-content:center;">
+              <div style="background:var(--surface-base); border:1px solid var(--outline-gray-2); border-radius:12px; padding:20px; width:min(420px, calc(100vw - 32px)); box-shadow:0 20px 40px rgba(0,0,0,0.18);">
+                <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:14px;">
+                  <div style="font-size:16px; font-weight:700; color:var(--ink-gray-9);">Import Data</div>
+                  <button type="button" id="importModalClose" class="btn btn-icon" aria-label="Close" style="width:28px; height:28px;">✕</button>
+                </div>
+                <div style="margin-bottom:14px;">
+                  <label style="display:block; font-size:12px; font-weight:600; color:var(--ink-gray-6); margin-bottom:6px;">Date</label>
+                  <div id="importTodayDate" style="padding:8px 10px; border:1px solid var(--outline-gray-2); border-radius:8px; background:var(--surface-gray-1); color:var(--ink-gray-8); font-size:13px;"></div>
+                </div>
+                <div style="display:flex; justify-content:flex-end; gap:8px;">
+                  <button type="button" class="btn" id="importModalCancel">Cancel</button>
+                  <button type="button" class="btn btn-primary" id="importSelectBtn">Select File</button>
+                </div>
+              </div>
+            </div>
           </div>
 
           <!-- Filter Bar (No Zone / Region as requested) -->
@@ -1544,7 +1560,25 @@
         if (cur.length > 0 || row.length > 0) { row.push(cur); rows.push(row); }
         return rows.filter(r => r.some(c => String(c).trim() !== ""));
       }
-      importBtn.addEventListener("click", () => importFileInput.click());
+      const importModal = document.getElementById("importModal");
+      const importTodayDate = document.getElementById("importTodayDate");
+      const importSelectBtn = document.getElementById("importSelectBtn");
+      const importModalClose = document.getElementById("importModalClose");
+      const importModalCancel = document.getElementById("importModalCancel");
+      function openImportModal() {
+        const d = new Date();
+        const yyyy = d.getFullYear();
+        const mm = String(d.getMonth() + 1).padStart(2, "0");
+        const dd = String(d.getDate()).padStart(2, "0");
+        importTodayDate.textContent = `${dd}-${mm}-${yyyy}`;
+        importModal.style.display = "flex";
+      }
+      function closeImportModal() { importModal.style.display = "none"; }
+      importBtn.addEventListener("click", openImportModal);
+      importSelectBtn.addEventListener("click", () => { closeImportModal(); importFileInput.click(); });
+      importModalClose.addEventListener("click", closeImportModal);
+      importModalCancel.addEventListener("click", closeImportModal);
+      importModal.addEventListener("click", (e) => { if (e.target === importModal) closeImportModal(); });
       importFileInput.addEventListener("change", (e) => {
         const file = e.target.files && e.target.files[0];
         if (!file) return;
