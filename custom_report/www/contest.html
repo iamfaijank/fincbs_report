@@ -1126,9 +1126,15 @@
                   <label style="display:block; font-size:12px; font-weight:600; color:var(--ink-gray-6); margin-bottom:6px;">Date</label>
                   <div id="importTodayDate" style="padding:8px 10px; border:1px solid var(--outline-gray-2); border-radius:8px; background:var(--surface-gray-1); color:var(--ink-gray-8); font-size:13px;"></div>
                 </div>
+                <div style="margin-bottom:14px;">
+                  <label style="display:block; font-size:12px; font-weight:600; color:var(--ink-gray-6); margin-bottom:6px;">Selected File</label>
+                  <div id="importSelectedFileName" style="padding:8px 10px; border:1px solid var(--outline-gray-2); border-radius:8px; background:var(--surface-gray-1); color:var(--ink-gray-8); font-size:13px; min-height:36px;">No file selected</div>
+                </div>
+                <div id="importSaveStatus" style="display:none; margin-bottom:12px; font-size:12px; color:var(--ink-gray-6);"></div>
                 <div style="display:flex; justify-content:flex-end; gap:8px;">
                   <button type="button" class="btn" id="importModalCancel">Cancel</button>
-                  <button type="button" class="btn btn-primary" id="importSelectBtn">Select File</button>
+                  <button type="button" class="btn" id="importSelectBtn">Select File</button>
+                  <button type="button" class="btn btn-primary" id="importSaveBtn" disabled>Save Record</button>
                 </div>
               </div>
             </div>
@@ -1562,26 +1568,83 @@
       }
       const importModal = document.getElementById("importModal");
       const importTodayDate = document.getElementById("importTodayDate");
+      const importSelectedFileName = document.getElementById("importSelectedFileName");
+      const importSaveStatus = document.getElementById("importSaveStatus");
       const importSelectBtn = document.getElementById("importSelectBtn");
+      const importSaveBtn = document.getElementById("importSaveBtn");
       const importModalClose = document.getElementById("importModalClose");
       const importModalCancel = document.getElementById("importModalCancel");
+      let selectedImportFile = null;
+      let selectedImportDate = "";
       function openImportModal() {
         const d = new Date();
         const yyyy = d.getFullYear();
         const mm = String(d.getMonth() + 1).padStart(2, "0");
         const dd = String(d.getDate()).padStart(2, "0");
+        selectedImportDate = `${yyyy}-${mm}-${dd}`;
         importTodayDate.textContent = `${dd}-${mm}-${yyyy}`;
+        importSelectedFileName.textContent = selectedImportFile ? selectedImportFile.name : "No file selected";
+        importSaveStatus.style.display = "none";
+        importSaveStatus.textContent = "";
+        importSaveBtn.disabled = !selectedImportFile;
         importModal.style.display = "flex";
       }
       function closeImportModal() { importModal.style.display = "none"; }
       importBtn.addEventListener("click", openImportModal);
-      importSelectBtn.addEventListener("click", () => { closeImportModal(); importFileInput.click(); });
+      importSelectBtn.addEventListener("click", () => { importFileInput.click(); });
       importModalClose.addEventListener("click", closeImportModal);
       importModalCancel.addEventListener("click", closeImportModal);
       importModal.addEventListener("click", (e) => { if (e.target === importModal) closeImportModal(); });
+      importSaveBtn.addEventListener("click", async () => {
+        if (!selectedImportFile) return;
+        importSaveBtn.disabled = true;
+        importSaveStatus.style.display = "block";
+        importSaveStatus.style.color = "var(--ink-gray-6)";
+        importSaveStatus.textContent = "Saving record...";
+        try {
+          const csrf = (window.frappe && window.frappe.csrf_token) || window.csrf_token || "";
+          const form = new FormData();
+          form.append("file", selectedImportFile, selectedImportFile.name);
+          form.append("is_private", "1");
+          form.append("folder", "Home");
+          const uploadRes = await fetch("/api/method/upload_file", {
+            method: "POST",
+            body: form,
+            credentials: "include",
+            headers: csrf ? { "X-Frappe-CSRF-Token": csrf } : {}
+          });
+          const uploadJson = await uploadRes.json();
+          const fileUrl = (uploadJson.message && (uploadJson.message.file_url || uploadJson.message.file_name)) || uploadJson.file_url;
+          if (!uploadRes.ok || !fileUrl) throw new Error((uploadJson._server_messages || uploadJson.exc || "File upload failed"));
+
+          const docRes = await fetch("/api/resource/DJFM Contest", {
+            method: "POST",
+            headers: Object.assign({ "Content-Type": "application/json", "Accept": "application/json" }, csrf ? { "X-Frappe-CSRF-Token": csrf } : {}),
+            credentials: "include",
+            body: JSON.stringify({ date: selectedImportDate, contest_file: fileUrl })
+          });
+          const docJson = await docRes.json();
+          if (!docRes.ok) throw new Error((docJson._server_messages || docJson.exc || "Could not save record"));
+          importSaveStatus.style.color = "var(--good)";
+          importSaveStatus.textContent = "Saved: " + ((docJson.data && docJson.data.name) || "DJFM Contest record");
+          selectedImportFile = null;
+          importSelectedFileName.textContent = "No file selected";
+          importFileInput.value = "";
+        } catch (err) {
+          importSaveStatus.style.color = "#dc2626";
+          importSaveStatus.textContent = "Error: " + (err && err.message ? err.message : err);
+          importSaveBtn.disabled = !selectedImportFile;
+        }
+      });
       importFileInput.addEventListener("change", (e) => {
         const file = e.target.files && e.target.files[0];
         if (!file) return;
+        selectedImportFile = file;
+        importSelectedFileName.textContent = file.name;
+        importSaveBtn.disabled = false;
+        importSaveStatus.style.display = "none";
+        importSaveStatus.textContent = "";
+        if (importModal.style.display !== "flex") openImportModal();
         const reader = new FileReader();
         reader.onload = () => {
           const rows = parseCSV(String(reader.result || ""));
