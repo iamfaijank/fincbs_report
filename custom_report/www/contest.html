@@ -1134,7 +1134,7 @@
                 </div>
                 <div>
                   <div style="font-size:12px; font-weight:600; color:transparent; margin-bottom:6px;">Action</div>
-                  <button type="button" class="btn btn-primary" id="importSaveBtn" disabled style="width:100%; min-height:36px;">Save Record</button>
+                  <button type="button" class="btn btn-primary" id="importSaveBtn" disabled style="width:100%; min-height:36px; display:none;">Save Record</button>
                 </div>
               </div>
               <div id="importSaveStatus" style="display:none; margin-top:12px; font-size:12px; color:var(--ink-gray-6);"></div>
@@ -1633,6 +1633,7 @@
         selectedImportFile = file;
         importSelectedFileName.textContent = file.name;
         importSaveBtn.disabled = false;
+        importSaveBtn.style.display = "";
         importSaveStatus.style.display = "none";
         importSaveStatus.textContent = "";
       });
@@ -1672,6 +1673,8 @@
           importSaveStatus.textContent = "Saved: " + ((docJson.data && docJson.data.name) || "DJFM Contest record");
           selectedImportFile = null;
           importSelectedFileName.textContent = "No file selected";
+          importSaveBtn.style.display = "none";
+          importSaveBtn.disabled = true;
           importFileInput.value = "";
           await loadContestData();
           updateLastDataInfo();
