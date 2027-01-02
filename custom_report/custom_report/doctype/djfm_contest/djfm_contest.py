@@ -342,7 +342,7 @@ def upload_and_save_djfm_contest(date=None):
 	"""Upload contest file (multipart) and create DJFM Contest record."""
 	if not can_import_djfm_contest():
 		frappe.throw("Only Administrator or MIS Admin can import DJFM Contest data", frappe.PermissionError)
-	from frappe.utils.file_manager import save_file
+	from frappe.utils.file_manager import get_content_hash, save_file
 
 	uploaded = frappe.request.files.get("file")
 	if not uploaded:
@@ -352,17 +352,34 @@ def upload_and_save_djfm_contest(date=None):
 	if not content:
 		frappe.throw("Selected file is empty")
 
-	file_doc = save_file(uploaded.filename, content, "DJFM Contest", None, is_private=1)
+	content_hash = get_content_hash(content)
+	existing_contest_file = frappe.db.get_value(
+		"File",
+		{"content_hash": content_hash, "is_private": 1, "attached_to_doctype": "DJFM Contest"},
+		"file_url",
+	)
+
+	file_doc = None
+	if existing_contest_file:
+		file_url = existing_contest_file
+	else:
+		file_doc = save_file(uploaded.filename, content, None, None, is_private=1)
+		file_url = file_doc.file_url
+
 	doc = frappe.get_doc({
 		"doctype": "DJFM Contest",
 		"date": date or nowdate(),
-		"contest_file": file_doc.file_url,
+		"contest_file": file_url,
 	})
 	doc.insert(ignore_permissions=True)
 
-	# attach file to the created record
-	file_doc.db_set("attached_to_doctype", "DJFM Contest", update_modified=False)
-	file_doc.db_set("attached_to_name", doc.name, update_modified=False)
+	# Attach newly created file to the record if not already attached during insert
+	if file_doc:
+		file_doc.reload()
+		if not file_doc.attached_to_doctype or not file_doc.attached_to_name:
+			file_doc.db_set("attached_to_doctype", "DJFM Contest", update_modified=False)
+			file_doc.db_set("attached_to_name", doc.name, update_modified=False)
+			file_doc.db_set("attached_to_field", "contest_file", update_modified=False)
 
 	return {"name": doc.name, "date": str(doc.date) if doc.date else None, "contest_file": doc.contest_file}
 
