@@ -2654,7 +2654,10 @@ def get_book_position_only_data(selected_date=None):
 
     rows = []
     for sol_id, b in branches_map.items():
-        agg = by_sol.get(str(sol_id).strip())
+        sol_id_str = str(sol_id).strip()
+        if not sol_id_str.isdigit():
+            continue
+        agg = by_sol.get(sol_id_str)
         if not agg:
             # No data for this branch on the selected date: show "-" (null)
             rows.append({
