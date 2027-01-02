@@ -21,6 +21,14 @@ class DJFMContest(Document):
 		self.name = f"{date} - {file_name}"
 
 
+def can_import_djfm_contest(user=None):
+	"""Return True only for Administrator or users with the MIS Admin role."""
+	user = user or frappe.session.user
+	if not user or user == "Guest":
+		return False
+	return user == "Administrator" or "MIS Admin" in frappe.get_roles(user)
+
+
 def _norm_loc(val):
 	return re.sub(r"[\s\-]+", "", str(val or "")).upper()
 
@@ -115,10 +123,11 @@ def get_latest_djfm_contest_data():
 		frappe.throw("Not permitted to view DJFM Contest data", frappe.PermissionError)
 
 	has_doc_read = bool(frappe.has_permission("DJFM Contest", "read"))
+	can_import = can_import_djfm_contest(user)
 	perms = get_user_report_permissions(user) or {}
 	has_report_access = bool(perms.get("has_access"))
 
-	if not has_doc_read and not has_report_access:
+	if not has_doc_read and not has_report_access and not can_import:
 		frappe.throw("Not permitted to view DJFM Contest data", frappe.PermissionError)
 
 	perms_summary = {
@@ -315,8 +324,8 @@ def get_latest_djfm_contest_data():
 @frappe.whitelist()
 def save_djfm_contest_record(contest_file, date=None):
 	"""Create a DJFM Contest record for an uploaded file."""
-	if not frappe.has_permission("DJFM Contest", "create"):
-		frappe.throw("Not permitted to create DJFM Contest record", frappe.PermissionError)
+	if not can_import_djfm_contest():
+		frappe.throw("Only Administrator or MIS Admin can import DJFM Contest data", frappe.PermissionError)
 	if not contest_file:
 		frappe.throw("Contest file is required")
 	doc = frappe.get_doc({
@@ -324,15 +333,15 @@ def save_djfm_contest_record(contest_file, date=None):
 		"date": date or nowdate(),
 		"contest_file": contest_file,
 	})
-	doc.insert()
+	doc.insert(ignore_permissions=True)
 	return {"name": doc.name, "date": str(doc.date) if doc.date else None, "contest_file": doc.contest_file}
 
 
 @frappe.whitelist()
 def upload_and_save_djfm_contest(date=None):
 	"""Upload contest file (multipart) and create DJFM Contest record."""
-	if not frappe.has_permission("DJFM Contest", "create"):
-		frappe.throw("Not permitted to create DJFM Contest record", frappe.PermissionError)
+	if not can_import_djfm_contest():
+		frappe.throw("Only Administrator or MIS Admin can import DJFM Contest data", frappe.PermissionError)
 	from frappe.utils.file_manager import save_file
 
 	uploaded = frappe.request.files.get("file")
@@ -349,7 +358,7 @@ def upload_and_save_djfm_contest(date=None):
 		"date": date or nowdate(),
 		"contest_file": file_doc.file_url,
 	})
-	doc.insert()
+	doc.insert(ignore_permissions=True)
 
 	# attach file to the created record
 	file_doc.db_set("attached_to_doctype", "DJFM Contest", update_modified=False)
