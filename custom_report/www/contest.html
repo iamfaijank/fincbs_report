@@ -1645,7 +1645,7 @@
         importSaveStatus.style.color = "var(--ink-gray-6)";
         importSaveStatus.textContent = "Saving record...";
         try {
-          const csrf = (window.frappe && window.frappe.csrf_token) || window.csrf_token || "";
+          const csrf = (window.frappe && window.frappe.csrf_token) || window.csrf_token || ((document.cookie.match(/(?:^|;\s*)csrf_token=([^;]+)/) || [])[1] || "");
           const form = new FormData();
           form.append("file", selectedImportFile, selectedImportFile.name);
           form.append("is_private", "1");
@@ -1661,16 +1661,20 @@
           if (!uploadRes.ok || !fileUrl) throw new Error((uploadJson._server_messages || uploadJson.exc || "File upload failed"));
 
           const selectedImportDate = getTodayDateStr();
-          const docRes = await fetch("/api/resource/DJFM Contest", {
+          const docRes = await fetch("/api/method/custom_report.custom_report.doctype.djfm_contest.djfm_contest.save_djfm_contest_record", {
             method: "POST",
             headers: Object.assign({ "Content-Type": "application/json", "Accept": "application/json" }, csrf ? { "X-Frappe-CSRF-Token": csrf } : {}),
             credentials: "include",
             body: JSON.stringify({ date: selectedImportDate, contest_file: fileUrl })
           });
           const docJson = await docRes.json();
-          if (!docRes.ok) throw new Error((docJson._server_messages || docJson.exc || "Could not save record"));
+          if (!docRes.ok) {
+            const msg = (docJson._server_messages && JSON.parse(docJson._server_messages)[0]) || docJson.message || docJson.exc || "Could not save record";
+            throw new Error(typeof msg === "string" ? msg : JSON.stringify(msg));
+          }
+          const saved = docJson.message || {};
           importSaveStatus.style.color = "var(--good)";
-          importSaveStatus.textContent = "Saved: " + ((docJson.data && docJson.data.name) || "DJFM Contest record");
+          importSaveStatus.textContent = "Saved: " + (saved.name || "DJFM Contest record");
           selectedImportFile = null;
           importSelectedFileName.textContent = "No file selected";
           importSaveBtn.style.display = "none";
