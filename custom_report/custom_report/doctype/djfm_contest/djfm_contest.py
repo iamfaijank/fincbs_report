@@ -42,42 +42,147 @@ def get_latest_djfm_contest_data():
 	file_path = f.get_full_path()
 
 	from openpyxl import load_workbook
+	from openpyxl.utils import get_column_letter
+	import re, math, random
 
-	wb = load_workbook(file_path, read_only=False, data_only=True)
+	def _eval_excel_formula(formula, row_cells):
+		"""Evaluate simple row-based Excel formulas (IF/IFERROR/AND/OR/MAX/MIN/ROUND/ABS + arithmetic)."""
+		if not isinstance(formula, str) or not formula.startswith("="):
+			return formula
+		expr = formula[1:]
+		# broken refs / errors
+		for tok, repl in [("#REF!", "None"), ("#DIV/0!", "None"), ("#N/A", "None"), ("#VALUE!", "None"), ("#NAME?", "None")]:
+			expr = expr.replace(tok, repl)
+
+		def cell_val(col):
+			v = row_cells.get(col.upper(), 0)
+			if v is None or v == "":
+				return 0
+			if isinstance(v, bool):
+				return v
+			if isinstance(v, (int, float)):
+				return v
+			if isinstance(v, str):
+				s = v.strip()
+				if s == "":
+					return 0
+				try:
+					return float(s) if "." in s else int(s)
+				except Exception:
+					return v
+			return v
+
+		def ref_repl(m):
+			col = m.group(1).upper()
+			v = cell_val(col)
+			if isinstance(v, str):
+				return repr(v)
+			if v is None:
+				return "None"
+			if isinstance(v, bool):
+				return "True" if v else "False"
+			return repr(v)
+
+		s2 = re.sub(r'\$?([A-Za-z]+)\$?(\d+)', ref_repl, expr)
+		s3 = s2.replace('<>', '!=')
+		s3 = s3.replace('<=', '\x01').replace('>=', '\x02').replace('!=', '\x03')
+		s3 = s3.replace('=', '==')
+		s3 = s3.replace('\x01', '<=').replace('\x02', '>=').replace('\x03', '!=')
+
+		def IF(cond, a, b=0):
+			return a if cond else b
+		def IFERROR(val, fallback=0):
+			if val is None:
+				return fallback
+			if isinstance(val, float) and (math.isinf(val) or math.isnan(val)):
+				return fallback
+			return val
+		def AND(*args):
+			return all(bool(a) for a in args)
+		def OR(*args):
+			return any(bool(a) for a in args)
+		def MAX(*args):
+			vals = [a for a in args if a is not None and a != ""]
+			return max(vals) if vals else 0
+		def MIN(*args):
+			vals = [a for a in args if a is not None and a != ""]
+			return min(vals) if vals else 0
+		def RANDBETWEEN(a, b):
+			return random.randint(int(a), int(b))
+		def ROUND(v, n=0):
+			return round(float(v), int(n))
+		def ABS(v):
+			return abs(v)
+
+		env = {"IF": IF, "IFERROR": IFERROR, "AND": AND, "OR": OR, "MAX": MAX, "MIN": MIN,
+			"RANDBETWEEN": RANDBETWEEN, "ROUND": ROUND, "ABS": ABS, "TRUE": True, "FALSE": False, "None": None}
+		try:
+			return eval(s3, {"__builtins__": {}}, env)
+		except Exception:
+			return None
+
+	def _normalize_cell(v):
+		if v is None:
+			return ""
+		if isinstance(v, bool):
+			return v
+		if isinstance(v, float):
+			if math.isnan(v) or math.isinf(v):
+				return 0
+			if v.is_integer():
+				return int(v)
+			return round(v, 6)
+		if isinstance(v, int):
+			return v
+		return v
+
+	wb_cached = load_workbook(file_path, read_only=False, data_only=True)
+	wb_formulas = load_workbook(file_path, read_only=False, data_only=False)
 	sheets = {}
-	for sheet_name in wb.sheetnames:
-		ws = wb[sheet_name]
+	for sheet_name in wb_formulas.sheetnames:
+		ws_f = wb_formulas[sheet_name]
+		ws_c = wb_cached[sheet_name] if sheet_name in wb_cached.sheetnames else None
 		header = None
 		header_row_idx = None
-		for idx, row in enumerate(ws.iter_rows(min_row=1, max_row=15, values_only=True), start=1):
-			vals = [str(v).strip() for v in row if v is not None and str(v).strip() != ""]
+		header_col_count = 0
+		for idx, row in enumerate(ws_f.iter_rows(min_row=1, max_row=15), start=1):
+			vals = [str(c.value).strip() for c in row if c.value is not None and str(c.value).strip() != ""]
 			if any(v in ("Zone", "District", "Branch Code") for v in vals):
-				header = [str(v).strip() if v is not None else "" for v in row]
-				# trim trailing empty headers
+				header = [str(c.value).strip() if c.value is not None else "" for c in row]
 				while header and header[-1] == "":
 					header.pop()
+				header_col_count = len(header)
 				header_row_idx = idx
 				break
 		if not header or header_row_idx is None:
 			continue
 		rows = []
-		for row in ws.iter_rows(min_row=header_row_idx + 1, values_only=True):
-			vals = list(row[: len(header)])
-			# trim/pad
-			if len(vals) < len(header):
-				vals = vals + [None] * (len(header) - len(vals))
-			# skip fully empty rows
+		for row_idx in range(header_row_idx + 1, ws_f.max_row + 1):
+			row_f = list(ws_f.iter_rows(min_row=row_idx, max_row=row_idx, min_col=1, max_col=header_col_count))[0]
+			# build row cell map by column letter
+			row_cells = {}
+			for c in row_f:
+				col = get_column_letter(c.column)
+				v = c.value
+				if isinstance(v, str) and v.startswith("="):
+					# For volatile random formulas keep cached value (stable/displayed saved value)
+					if "RANDBETWEEN" in v.upper() or "#REF!" in v.upper():
+						cv = ws_c.cell(row=row_idx, column=c.column).value if ws_c else None
+						row_cells[col] = cv
+					else:
+						res = _eval_excel_formula(v, row_cells)
+						# if evaluator couldn't compute, fall back to cached
+						if res is None:
+							cv = ws_c.cell(row=row_idx, column=c.column).value if ws_c else None
+							row_cells[col] = cv if cv is not None else 0
+						else:
+							row_cells[col] = res
+				else:
+					row_cells[col] = v
+			vals = [row_cells.get(get_column_letter(i + 1)) for i in range(header_col_count)]
 			if all(v is None or str(v).strip() == "" for v in vals):
 				continue
-			clean = []
-			for v in vals:
-				if v is None:
-					clean.append("")
-				elif isinstance(v, float) and v.is_integer():
-					clean.append(int(v))
-				else:
-					clean.append(v)
-			rows.append(clean)
+			rows.append([_normalize_cell(v) for v in vals])
 		sheets[sheet_name] = {"headers": header, "rows": rows}
 
 	return {"name": doc.name, "date": str(doc.date) if doc.date else None, "file_url": file_url, "sheets": sheets}
