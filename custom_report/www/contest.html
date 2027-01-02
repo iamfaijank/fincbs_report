@@ -1106,40 +1106,40 @@
               </div>
             </div>
             <div style="display:flex; align-items:center; gap:8px;">
-              <input type="file" id="importFileInput" accept=".csv,text/csv" hidden />
-              <button class="btn" type="button" id="importBtn">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>
-                Import Data
-              </button>
+              <input type="file" id="importFileInput" accept=".csv,.xlsx,.xls" hidden />
               <button class="btn btn-primary" type="button" id="exportBtn">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
                 Export CSV
               </button>
             </div>
-            <div id="importModal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.35); z-index:1000; align-items:center; justify-content:center;">
-              <div style="background:var(--surface-base); border:1px solid var(--outline-gray-2); border-radius:12px; padding:20px; width:min(420px, calc(100vw - 32px)); box-shadow:0 20px 40px rgba(0,0,0,0.18);">
-                <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:14px;">
-                  <div style="font-size:16px; font-weight:700; color:var(--ink-gray-9);">Import Data</div>
-                  <button type="button" id="importModalClose" class="btn btn-icon" aria-label="Close" style="width:28px; height:28px;">✕</button>
+          </div>
+
+          <section class="card" id="importSection" style="margin-bottom:18px;">
+            <div style="padding:16px 18px;">
+              <div style="font-size:14px; font-weight:700; color:var(--ink-gray-9); margin-bottom:12px;">Import DJFM Contest Data</div>
+              <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap:12px; align-items:end;">
+                <div>
+                  <div style="font-size:12px; font-weight:600; color:var(--ink-gray-6); margin-bottom:6px;">Last Data Available Date</div>
+                  <div id="lastDataDate" style="padding:8px 10px; border:1px solid var(--outline-gray-2); border-radius:8px; background:var(--surface-gray-1); color:var(--ink-gray-8); font-size:13px; min-height:36px; display:flex; align-items:center;">—</div>
                 </div>
-                <div style="margin-bottom:14px;">
-                  <label style="display:block; font-size:12px; font-weight:600; color:var(--ink-gray-6); margin-bottom:6px;">Date</label>
-                  <div id="importTodayDate" style="padding:8px 10px; border:1px solid var(--outline-gray-2); border-radius:8px; background:var(--surface-gray-1); color:var(--ink-gray-8); font-size:13px;"></div>
+                <div>
+                  <div style="font-size:12px; font-weight:600; color:var(--ink-gray-6); margin-bottom:6px;">Last File Name</div>
+                  <div id="lastDataFile" style="padding:8px 10px; border:1px solid var(--outline-gray-2); border-radius:8px; background:var(--surface-gray-1); color:var(--ink-gray-8); font-size:13px; min-height:36px; display:flex; align-items:center; word-break:break-word;">—</div>
                 </div>
-                <div style="margin-bottom:14px;">
-                  <label style="display:block; font-size:12px; font-weight:600; color:var(--ink-gray-6); margin-bottom:6px;">Selected File</label>
-                  <button type="button" id="importSelectBtn" style="width:100%; text-align:left; padding:8px 10px; border:1px solid var(--outline-gray-2); border-radius:8px; background:var(--surface-gray-1); color:var(--ink-gray-8); font-size:13px; min-height:36px; cursor:pointer;">
+                <div>
+                  <div style="font-size:12px; font-weight:600; color:var(--ink-gray-6); margin-bottom:6px;">Select File</div>
+                  <button type="button" id="importSelectBtn" class="btn" style="width:100%; justify-content:flex-start; min-height:36px;">
                     <span id="importSelectedFileName">No file selected</span>
                   </button>
                 </div>
-                <div id="importSaveStatus" style="display:none; margin-bottom:12px; font-size:12px; color:var(--ink-gray-6);"></div>
-                <div style="display:flex; justify-content:flex-end; gap:8px;">
-                  <button type="button" class="btn" id="importModalCancel">Cancel</button>
-                  <button type="button" class="btn btn-primary" id="importSaveBtn" disabled>Save Record</button>
+                <div>
+                  <div style="font-size:12px; font-weight:600; color:transparent; margin-bottom:6px;">Action</div>
+                  <button type="button" class="btn btn-primary" id="importSaveBtn" disabled style="width:100%; min-height:36px;">Save Record</button>
                 </div>
               </div>
+              <div id="importSaveStatus" style="display:none; margin-top:12px; font-size:12px; color:var(--ink-gray-6);"></div>
             </div>
-          </div>
+          </section>
 
           <!-- Filter Bar (No Zone / Region as requested) -->
           <section class="card filters" id="filtersBar" aria-label="Filters">
@@ -1462,6 +1462,10 @@
           contestData = null;
         }
         contestDataLoaded = true;
+        const _ld = document.getElementById("lastDataDate");
+        const _lf = document.getElementById("lastDataFile");
+        if (_ld) _ld.textContent = (contestData && contestData.date) ? contestData.date : "—";
+        if (_lf) _lf.textContent = (contestData && contestData.file_url) ? String(contestData.file_url).split("/").pop() : "—";
         render();
       }
 
@@ -1501,7 +1505,7 @@
         tableWrap.hidden = !schema;
         overviewTools.hidden = !!schema;
         exportBtn.hidden = !schema;
-        importBtn.hidden = !!schema;
+        if (importSection) importSection.hidden = !!schema;
         floatingStars.hidden = !!schema;
         tableCard.classList.toggle("frameless", !schema);
 
@@ -1597,61 +1601,42 @@
         render();
       });
 
-      // CSV Import
-      const importBtn = document.getElementById("importBtn");
+      // Import (dashboard section)
       const importFileInput = document.getElementById("importFileInput");
-      function parseCSV(text) {
-        const rows = [];
-        let row = [];
-        let cur = "";
-        let inQuotes = false;
-        for (let i = 0; i < text.length; i++) {
-          const ch = text[i];
-          const next = text[i + 1];
-          if (inQuotes) {
-            if (ch === '"' && next === '"') { cur += '"'; i++; }
-            else if (ch === '"') { inQuotes = false; }
-            else { cur += ch; }
-          } else {
-            if (ch === '"') { inQuotes = true; }
-            else if (ch === ",") { row.push(cur); cur = ""; }
-            else if (ch === "\n") { row.push(cur); rows.push(row); row = []; cur = ""; }
-            else if (ch === "\r") { /* skip */ }
-            else { cur += ch; }
-          }
-        }
-        if (cur.length > 0 || row.length > 0) { row.push(cur); rows.push(row); }
-        return rows.filter(r => r.some(c => String(c).trim() !== ""));
-      }
-      const importModal = document.getElementById("importModal");
-      const importTodayDate = document.getElementById("importTodayDate");
       const importSelectedFileName = document.getElementById("importSelectedFileName");
       const importSaveStatus = document.getElementById("importSaveStatus");
       const importSelectBtn = document.getElementById("importSelectBtn");
       const importSaveBtn = document.getElementById("importSaveBtn");
-      const importModalClose = document.getElementById("importModalClose");
-      const importModalCancel = document.getElementById("importModalCancel");
+      const importSection = document.getElementById("importSection");
+      const lastDataDate = document.getElementById("lastDataDate");
+      const lastDataFile = document.getElementById("lastDataFile");
       let selectedImportFile = null;
-      let selectedImportDate = "";
-      function openImportModal() {
+      function getTodayDateStr() {
         const d = new Date();
         const yyyy = d.getFullYear();
         const mm = String(d.getMonth() + 1).padStart(2, "0");
         const dd = String(d.getDate()).padStart(2, "0");
-        selectedImportDate = `${yyyy}-${mm}-${dd}`;
-        importTodayDate.textContent = `${dd}-${mm}-${yyyy}`;
-        importSelectedFileName.textContent = selectedImportFile ? selectedImportFile.name : "No file selected";
+        return `${yyyy}-${mm}-${dd}`;
+      }
+      function updateLastDataInfo() {
+        if (lastDataDate) lastDataDate.textContent = (contestData && contestData.date) ? contestData.date : "—";
+        if (lastDataFile) {
+          const name = contestData && contestData.file_url ? String(contestData.file_url).split("/").pop() : (contestData && contestData.name ? contestData.name : "—");
+          lastDataFile.textContent = name || "—";
+        }
+      }
+      importSelectBtn.addEventListener("click", () => { importFileInput.click(); });
+
+      importFileInput.addEventListener("change", (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        selectedImportFile = file;
+        importSelectedFileName.textContent = file.name;
+        importSaveBtn.disabled = false;
         importSaveStatus.style.display = "none";
         importSaveStatus.textContent = "";
-        importSaveBtn.disabled = !selectedImportFile;
-        importModal.style.display = "flex";
-      }
-      function closeImportModal() { importModal.style.display = "none"; }
-      importBtn.addEventListener("click", openImportModal);
-      importSelectBtn.addEventListener("click", () => { importFileInput.click(); });
-      importModalClose.addEventListener("click", closeImportModal);
-      importModalCancel.addEventListener("click", closeImportModal);
-      importModal.addEventListener("click", (e) => { if (e.target === importModal) closeImportModal(); });
+      });
+
       importSaveBtn.addEventListener("click", async () => {
         if (!selectedImportFile) return;
         importSaveBtn.disabled = true;
@@ -1674,6 +1659,7 @@
           const fileUrl = (uploadJson.message && (uploadJson.message.file_url || uploadJson.message.file_name)) || uploadJson.file_url;
           if (!uploadRes.ok || !fileUrl) throw new Error((uploadJson._server_messages || uploadJson.exc || "File upload failed"));
 
+          const selectedImportDate = getTodayDateStr();
           const docRes = await fetch("/api/resource/DJFM Contest", {
             method: "POST",
             headers: Object.assign({ "Content-Type": "application/json", "Accept": "application/json" }, csrf ? { "X-Frappe-CSRF-Token": csrf } : {}),
@@ -1687,42 +1673,13 @@
           selectedImportFile = null;
           importSelectedFileName.textContent = "No file selected";
           importFileInput.value = "";
+          await loadContestData();
+          updateLastDataInfo();
         } catch (err) {
           importSaveStatus.style.color = "#dc2626";
           importSaveStatus.textContent = "Error: " + (err && err.message ? err.message : err);
           importSaveBtn.disabled = !selectedImportFile;
         }
-      });
-      importFileInput.addEventListener("change", (e) => {
-        const file = e.target.files && e.target.files[0];
-        if (!file) return;
-        selectedImportFile = file;
-        importSelectedFileName.textContent = file.name;
-        importSaveBtn.disabled = false;
-        importSaveStatus.style.display = "none";
-        importSaveStatus.textContent = "";
-        if (importModal.style.display !== "flex") openImportModal();
-        const reader = new FileReader();
-        reader.onload = () => {
-          const rows = parseCSV(String(reader.result || ""));
-          if (!rows.length) return;
-          visibleHeaders = rows[0];
-          visibleRows = rows.slice(1);
-          rowCount.textContent = `${visibleRows.length} records · ${visibleHeaders.length} columns · Imported from ${file.name}`;
-          reportTable.innerHTML = `<thead><tr>${visibleHeaders.map((h) => `<th>${esc(h)}</th>`).join("")}</tr></thead><tbody>${
-            visibleRows.length
-              ? visibleRows.map((r) => `<tr>${visibleHeaders.map((_, i) => {
-                  const s = String(r[i] ?? "");
-                  if (s.includes("Qualified")) return `<td><span class="badge good">${esc(s)}</span></td>`;
-                  if (s.includes("Pending")) return `<td><span class="badge warn">${esc(s)}</span></td>`;
-                  const isNum = s.startsWith("₹") || /^\d+(\.\d+)?%?$/.test(s);
-                  return `<td class="${isNum ? "num" : ""}">${esc(s)}</td>`;
-                }).join("")}</tr>`).join("")
-              : `<tr><td colspan="${visibleHeaders.length}" style="text-align:center;color:var(--ink-gray-5);padding:24px;">No matching records</td></tr>`
-          }</tbody>`;
-          importFileInput.value = "";
-        };
-        reader.readAsText(file);
       });
 
       // CSV Export
