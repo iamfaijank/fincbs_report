@@ -1648,31 +1648,22 @@
           const csrf = (window.frappe && window.frappe.csrf_token) || window.csrf_token || ((document.cookie.match(/(?:^|;\s*)csrf_token=([^;]+)/) || [])[1] || "");
           const form = new FormData();
           form.append("file", selectedImportFile, selectedImportFile.name);
-          form.append("is_private", "1");
-          form.append("folder", "Home");
-          const uploadRes = await fetch("/api/method/upload_file", {
+          form.append("date", getTodayDateStr());
+          const res = await fetch("/api/method/custom_report.custom_report.doctype.djfm_contest.djfm_contest.upload_and_save_djfm_contest", {
             method: "POST",
             body: form,
             credentials: "include",
-            headers: csrf ? { "X-Frappe-CSRF-Token": csrf } : {}
+            headers: csrf ? { "X-Frappe-CSRF-Token": csrf, "Accept": "application/json" } : { "Accept": "application/json" }
           });
-          const uploadJson = await uploadRes.json();
-          const fileUrl = (uploadJson.message && (uploadJson.message.file_url || uploadJson.message.file_name)) || uploadJson.file_url;
-          if (!uploadRes.ok || !fileUrl) throw new Error((uploadJson._server_messages || uploadJson.exc || "File upload failed"));
-
-          const selectedImportDate = getTodayDateStr();
-          const docRes = await fetch("/api/method/custom_report.custom_report.doctype.djfm_contest.djfm_contest.save_djfm_contest_record", {
-            method: "POST",
-            headers: Object.assign({ "Content-Type": "application/json", "Accept": "application/json" }, csrf ? { "X-Frappe-CSRF-Token": csrf } : {}),
-            credentials: "include",
-            body: JSON.stringify({ date: selectedImportDate, contest_file: fileUrl })
-          });
-          const docJson = await docRes.json();
-          if (!docRes.ok) {
-            const msg = (docJson._server_messages && JSON.parse(docJson._server_messages)[0]) || docJson.message || docJson.exc || "Could not save record";
+          const json = await res.json();
+          if (!res.ok) {
+            let msg = json._server_messages || json.message || json.exc || "Could not save record";
+            if (typeof msg === "string" && msg.trim().startsWith("[")) {
+              try { const arr = JSON.parse(msg); msg = (arr[0] && JSON.parse(arr[0]).message) || arr[0] || msg; } catch (e) {}
+            }
             throw new Error(typeof msg === "string" ? msg : JSON.stringify(msg));
           }
-          const saved = docJson.message || {};
+          const saved = json.message || {};
           importSaveStatus.style.color = "var(--good)";
           importSaveStatus.textContent = "Saved: " + (saved.name || "DJFM Contest record");
           selectedImportFile = null;
