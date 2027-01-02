@@ -186,3 +186,17 @@ def get_latest_djfm_contest_data():
 		sheets[sheet_name] = {"headers": header, "rows": rows}
 
 	return {"name": doc.name, "date": str(doc.date) if doc.date else None, "file_url": file_url, "sheets": sheets}
+
+@frappe.whitelist()
+def save_djfm_contest_record(contest_file, date=None):
+	"""Create a DJFM Contest record for an uploaded file."""
+	if not contest_file:
+		frappe.throw("Contest file is required")
+	doc = frappe.get_doc({
+		"doctype": "DJFM Contest",
+		"date": date or nowdate(),
+		"contest_file": contest_file,
+	})
+	doc.insert(ignore_permissions=True)
+	return {"name": doc.name, "date": str(doc.date) if doc.date else None, "contest_file": doc.contest_file}
+
