@@ -200,3 +200,31 @@ def save_djfm_contest_record(contest_file, date=None):
 	doc.insert(ignore_permissions=True)
 	return {"name": doc.name, "date": str(doc.date) if doc.date else None, "contest_file": doc.contest_file}
 
+
+@frappe.whitelist()
+def upload_and_save_djfm_contest(date=None):
+	"""Upload contest file (multipart) and create DJFM Contest record."""
+	from frappe.utils.file_manager import save_file
+
+	uploaded = frappe.request.files.get("file")
+	if not uploaded:
+		frappe.throw("Please select a file")
+
+	content = uploaded.read()
+	if not content:
+		frappe.throw("Selected file is empty")
+
+	file_doc = save_file(uploaded.filename, content, "DJFM Contest", None, is_private=1)
+	doc = frappe.get_doc({
+		"doctype": "DJFM Contest",
+		"date": date or nowdate(),
+		"contest_file": file_doc.file_url,
+	})
+	doc.insert(ignore_permissions=True)
+
+	# attach file to the created record
+	file_doc.db_set("attached_to_doctype", "DJFM Contest", update_modified=False)
+	file_doc.db_set("attached_to_name", doc.name, update_modified=False)
+
+	return {"name": doc.name, "date": str(doc.date) if doc.date else None, "contest_file": doc.contest_file}
+
