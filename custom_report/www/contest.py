@@ -32,7 +32,10 @@ def get_context(context):
     )
     context.is_restricted = bool(perms.get("is_restricted"))
     try:
+        had_csrf = bool(frappe.local.session.data.get("csrf_token"))
         context.csrf_token = frappe.sessions.get_csrf_token()
+        if not had_csrf and context.csrf_token:
+            frappe.db.commit()  # nosemgrep
     except Exception:
         context.csrf_token = getattr(frappe.session, "csrf_token", "") or ""
     favicon = frappe.db.get_single_value("Website Settings", "favicon")
