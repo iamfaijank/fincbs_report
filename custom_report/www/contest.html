@@ -1115,26 +1115,26 @@
           </div>
 
           <section class="card" id="importSection" style="margin-bottom:18px;">
-            <div style="padding:16px 18px;">
-              <div style="font-size:14px; font-weight:700; color:var(--ink-gray-9); margin-bottom:12px;">Import DJFM Contest Data</div>
-              <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap:12px; align-items:end;">
-                <div>
+            <div style="padding:18px 20px;">
+              <div style="font-size:14px; font-weight:700; color:var(--ink-gray-9); margin-bottom:14px;">Import DJFM Contest Data</div>
+              <div style="display:flex; flex-wrap:wrap; gap:14px 16px; align-items:flex-end;">
+                <div style="flex:1 1 180px; min-width:0;">
                   <div style="font-size:12px; font-weight:600; color:var(--ink-gray-6); margin-bottom:6px;">Last Data Available Date</div>
-                  <div id="lastDataDate" style="padding:8px 10px; border:1px solid var(--outline-gray-2); border-radius:8px; background:var(--surface-gray-1); color:var(--ink-gray-8); font-size:13px; min-height:36px; display:flex; align-items:center;">—</div>
+                  <div id="lastDataDate" style="padding:9px 12px; border:1px solid var(--outline-gray-2); border-radius:8px; background:var(--surface-gray-1); color:var(--ink-gray-8); font-size:13px; min-height:38px; display:flex; align-items:center;">—</div>
                 </div>
-                <div>
+                <div style="flex:2 1 260px; min-width:0;">
                   <div style="font-size:12px; font-weight:600; color:var(--ink-gray-6); margin-bottom:6px;">Last File Name</div>
-                  <div id="lastDataFile" style="padding:8px 10px; border:1px solid var(--outline-gray-2); border-radius:8px; background:var(--surface-gray-1); color:var(--ink-gray-8); font-size:13px; min-height:36px; display:flex; align-items:center; word-break:break-word;">—</div>
+                  <div id="lastDataFile" style="padding:9px 12px; border:1px solid var(--outline-gray-2); border-radius:8px; background:var(--surface-gray-1); color:var(--ink-gray-8); font-size:13px; min-height:38px; display:flex; align-items:center; word-break:break-word;">—</div>
                 </div>
-                <div>
+                <div style="flex:1 1 220px; min-width:0;">
                   <div style="font-size:12px; font-weight:600; color:var(--ink-gray-6); margin-bottom:6px;">Select File</div>
-                  <button type="button" id="importSelectBtn" class="btn" style="width:100%; justify-content:flex-start; min-height:36px;">
-                    <span id="importSelectedFileName">No file selected</span>
+                  <button type="button" id="importSelectBtn" class="btn" style="width:100%; justify-content:flex-start; min-height:38px; padding:9px 12px;">
+                    <span id="importSelectedFileName" style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">No file selected</span>
                   </button>
                 </div>
-                <div>
+                <div style="flex:0 0 auto; min-width:140px;">
                   <div style="font-size:12px; font-weight:600; color:transparent; margin-bottom:6px;">Action</div>
-                  <button type="button" class="btn btn-primary" id="importSaveBtn" disabled style="width:100%; min-height:36px; display:none;">Save Record</button>
+                  <button type="button" class="btn btn-primary" id="importSaveBtn" disabled style="width:100%; min-height:38px; display:none;">Save Record</button>
                 </div>
               </div>
               <div id="importSaveStatus" style="display:none; margin-top:12px; font-size:12px; color:var(--ink-gray-6);"></div>
