@@ -15,9 +15,11 @@ class DJFMContest(Document):
 		self.name = f"{date} - {file_name}"
 
 
-@frappe.whitelist(allow_guest=True)
+@frappe.whitelist()
 def get_latest_djfm_contest_data():
 	"""Return latest DJFM Contest file data as {sheet_name: {headers, rows}}."""
+	if not frappe.has_permission("DJFM Contest", "read"):
+		frappe.throw("Not permitted to view DJFM Contest data", frappe.PermissionError)
 	name = frappe.db.get_value("DJFM Contest", {}, "name", order_by="date desc, creation desc")
 	if not name:
 		return {"name": None, "date": None, "file_url": None, "sheets": {}}
@@ -190,6 +192,8 @@ def get_latest_djfm_contest_data():
 @frappe.whitelist()
 def save_djfm_contest_record(contest_file, date=None):
 	"""Create a DJFM Contest record for an uploaded file."""
+	if not frappe.has_permission("DJFM Contest", "create"):
+		frappe.throw("Not permitted to create DJFM Contest record", frappe.PermissionError)
 	if not contest_file:
 		frappe.throw("Contest file is required")
 	doc = frappe.get_doc({
@@ -197,13 +201,15 @@ def save_djfm_contest_record(contest_file, date=None):
 		"date": date or nowdate(),
 		"contest_file": contest_file,
 	})
-	doc.insert(ignore_permissions=True)
+	doc.insert()
 	return {"name": doc.name, "date": str(doc.date) if doc.date else None, "contest_file": doc.contest_file}
 
 
 @frappe.whitelist()
 def upload_and_save_djfm_contest(date=None):
 	"""Upload contest file (multipart) and create DJFM Contest record."""
+	if not frappe.has_permission("DJFM Contest", "create"):
+		frappe.throw("Not permitted to create DJFM Contest record", frappe.PermissionError)
 	from frappe.utils.file_manager import save_file
 
 	uploaded = frappe.request.files.get("file")
@@ -220,7 +226,7 @@ def upload_and_save_djfm_contest(date=None):
 		"date": date or nowdate(),
 		"contest_file": file_doc.file_url,
 	})
-	doc.insert(ignore_permissions=True)
+	doc.insert()
 
 	# attach file to the created record
 	file_doc.db_set("attached_to_doctype", "DJFM Contest", update_modified=False)
